@@ -3323,7 +3323,9 @@ async function handleAgent(request, env, user, options = {}) {
           : liveDataRequest
             ? researchTopic + " آخر تحديث اليوم مصادر موثوقة"
             : researchTopic + " معلومات ومراجع من مواقع موثوقة";
-    const liveSearch = await executeAgentTool("search_web", { query: searchQuery, ...(taxAssistantMode ? { official_only: true } : {}) }, env, user);
+    const liveSearch = taxAssistantMode
+      ? await executeAgentTool("search_web", { query: searchQuery, official_only: true }, env, user)
+      : await executeAgentTool("search_web", { query: searchQuery }, env, user);
     preSearchResult = liveSearch;
     searchResultCache.set(searchCacheKey(searchQuery), liveSearch);
     let searchText = String(liveSearch?.results || "");
