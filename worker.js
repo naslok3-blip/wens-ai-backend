@@ -2016,7 +2016,7 @@ async function executeAgentTool(name, args, env, user) {
       } catch {}
     };
 
-    const fetchText = async (url, accept = "application/json, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8") => {
+    const fetchText = async (url, accept = "application/json, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8", requireHtml = false) => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 9000);
       try {
@@ -2032,6 +2032,10 @@ async function executeAgentTool(name, args, env, user) {
         if (!response.ok) throw new Error("HTTP " + response.status);
         if (args.official_only === true && !isOfficialTaxSourceUrl(response.url || url)) {
           throw new Error("official source redirected outside the approved domains");
+        }
+        const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+        if (requireHtml && !/(?:text\/html|application\/xhtml\+xml)/i.test(contentType)) {
+          throw new Error("official source is not an HTML page; PDF or binary documents require verified extraction");
         }
         const body = await response.text();
         if (body.length > 1200000) throw new Error("response too large");
@@ -2245,7 +2249,7 @@ async function executeAgentTool(name, args, env, user) {
       ];
       for (const source of egyptSources) {
         jobs.push((async () => {
-          const html = await fetchText(source.url, "text/html,application/xhtml+xml,*/*");
+          const html = await fetchText(source.url, "text/html,application/xhtml+xml,*/*", args.official_only === true);
           const metaTags = [...html.matchAll(/<meta\b[^>]*>/gi)].map(item => item[0]);
           let publicationDate = "";
           for (const tag of metaTags) {
