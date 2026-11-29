@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10182d">
+  <meta name="description" content="ونس للتيسيرات الضريبية: مساعد إرشادي للممولين والمشروعات الصغيرة، يعتمد على المصادر الرسمية المصرية ويعرض مراجع الإجابات.">
+  <title>ونس للتيسيرات الضريبية</title>
+  <link rel="stylesheet" href="/wenstax/wenstax.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="back-link" href="/" aria-label="العودة إلى ونس">‹ <span>ونس AI</span></a>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">و</span>
+      <div>
+        <strong>ونس للتيسيرات الضريبية</strong>
+        <small>WensTax AI · نسخة تجريبية</small>
+      </div>
+    </div>
+    <span class="secure-mark" title="مصادر حكومية رسمية فقط">مصادر رسمية</span>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <p class="eyebrow">مساعد الخدمات المالية الحكومية</p>
+      <h1>افهم التيسير الضريبي وخطواته</h1>
+      <p>اسأل عن شروط الاستفادة، المستندات، الإجراءات والمواعيد. ونس يبحث في صفحات وزارة المالية ومصلحة الضرائب الرسمية ويعرض المراجع مع الإجابة.</p>
+      <div class="notice"><strong>تنبيه مهم:</strong> إجابات ونس إرشادية وغير ملزمة، وليست فتوى أو قرارًا ضريبيًا. لا تكتب رقمك القومي أو رقم التسجيل الضريبي أو بيانات الدخول أو أي بيانات سرية.</div>
+    </section>
+
+    <section id="loginGate" class="login-gate" hidden>
+      <div class="lock">🔐</div>
+      <h2>سجّل الدخول إلى ونس أولًا</h2>
+      <p>المحادثة تحفظ داخل حسابك، لذلك يلزم تسجيل الدخول قبل استخدام المساعد التجريبي.</p>
+      <a class="primary-link" href="/">الانتقال إلى ونس وتسجيل الدخول</a>
+    </section>
+
+    <section id="assistantApp" class="assistant-app" hidden>
+      <div class="quick-prompts" aria-label="أسئلة مقترحة">
+        <button type="button" data-prompt="ما التيسيرات الضريبية المتاحة للمشروعات الصغيرة؟">تيسيرات المشروعات الصغيرة</button>
+        <button type="button" data-prompt="ما شروط الاستفادة من النظام الضريبي المبسط؟">شروط النظام المبسط</button>
+        <button type="button" data-prompt="ما المستندات والخطوات المطلوبة للاستفادة من التيسير؟">المستندات والخطوات</button>
+      </div>
+
+      <div id="messages" class="messages" aria-live="polite" aria-label="المحادثة">
+        <article class="message assistant">
+          <div class="bubble">
+            <strong>أهلًا بيك في ونس للتيسيرات الضريبية.</strong>
+            <p>اكتب سؤالك بشكل عام، من غير أرقام هوية أو بيانات ضريبية شخصية. هراجع المصادر الرسمية المتاحة قبل ما أجاوب.</p>
+          </div>
+        </article>
+      </div>
+
+      <div id="attachmentTray" class="attachment-tray" hidden></div>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+
+      <form id="chatForm" class="composer">
+        <label class="attach-button" for="fileInput" title="إرفاق صورة أو مستند">＋</label>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.pdf,.docx,.xlsx,.pptx,.txt,.csv" multiple hidden>
+        <textarea id="messageInput" rows="1" maxlength="4000" placeholder="اكتب سؤالك عن التيسيرات الضريبية..." aria-label="اكتب سؤالك"></textarea>
+        <button id="sendButton" class="send-button" type="submit">إرسال</button>
+      </form>
+      <div class="composer-hint">يدعم صور JPG وPNG وWEBP وملفات PDF النصية وWord وExcel وPowerPoint الحديثة. ملفات PDF المصوّرة قد لا يُستخرج نصها تلقائيًا.</div>
+
+      <div class="footer-actions">
+        <button id="newChatButton" type="button" class="quiet-button">محادثة جديدة</button>
+        <span id="userLabel"></span>
+      </div>
+    </section>
+  </main>
+
+  <script src="/wenstax/wenstax.js" defer></script>
+</body>
+</html>
