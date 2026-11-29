@@ -23,8 +23,8 @@ test("official tax source validation rejects lookalikes and non-https URLs", () 
 test("tax search query includes the question and official source filter", () => {
   const query = buildTaxSearchQuery("شروط النظام الضريبي المبسط");
   assert.match(query, /شروط النظام الضريبي المبسط/);
-  assert.match(query, /site:eta\\.gov\\.eg/);
-  assert.match(query, /site:mof\\.gov\\.eg/);
+  assert.match(query, /site:eta\.gov\.eg/);
+  assert.match(query, /site:mof\.gov\.eg/);
 });
 
 test("tax evidence must be official, page-reviewed, and readable", () => {
