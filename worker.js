@@ -2030,6 +2030,9 @@ async function executeAgentTool(name, args, env, user) {
           signal: controller.signal
         });
         if (!response.ok) throw new Error("HTTP " + response.status);
+        if (args.official_only === true && !isOfficialTaxSourceUrl(response.url || url)) {
+          throw new Error("official source redirected outside the approved domains");
+        }
         const body = await response.text();
         if (body.length > 1200000) throw new Error("response too large");
         return body;
