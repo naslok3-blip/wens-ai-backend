@@ -55,11 +55,24 @@ test("tax evidence must contain only official, reviewed, readable HTML-page cont
   assert.equal(hasSufficientTaxEvidence({ ...valid, error: "تعذر جلب الصفحة" }), false);
 });
 
-test("tax prompt contains non-binding and no-personal-id safeguards", () => {
+test("tax prompt contains non-binding, privacy, and structured-answer safeguards", () => {
   const prompt = buildTaxAssistantSystemPrompt();
   assert.match(prompt, /ليست فتوى/);
   assert.match(prompt, /الرقم القومي/);
   assert.match(prompt, /لا تخمني/);
+  assert.match(prompt, /الاستثناءات/);
+  assert.match(prompt, /قرار وزير المالية رقم 420 لسنة 2025/);
+  assert.match(prompt, /تعديلاته الأحدث/);
+  assert.match(prompt, /الشريحة التفصيلية تحتاج تأكيدًا/);
+});
+
+test("simplified-regime query expands to the actual law, conditions, forms, and records", () => {
+  const query = buildTaxSearchQuery("ما شروط الاستفادة من النظام الضريبي المبسط؟");
+  assert.match(query, /قانون 6 لسنة 2025/);
+  assert.match(query, /الاستثناءات/);
+  assert.match(query, /قرار 420 لسنة 2025/);
+  assert.match(query, /نموذج 1\/10/);
+  assert.ok(query.length <= 300);
 });
 
 test("tax candidate selection keeps multiple pages from the same official authority", () => {
