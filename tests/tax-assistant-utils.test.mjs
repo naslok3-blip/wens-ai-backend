@@ -66,6 +66,10 @@ test("tax prompt contains non-binding, privacy, and structured-answer safeguards
   assert.match(prompt, /الشريحة التفصيلية تحتاج تأكيدًا/);
   assert.match(prompt, /تقييمًا أوليًا مشروطًا/);
   assert.match(prompt, /لا تطلبي أسماء العملاء/);
+  assert.match(prompt, /لا تضعي رابطًا خامًا داخل متن الإجابة/);
+  assert.match(prompt, /ميّزي بوضوح بين نص القانون أو اللائحة أو القرار وبين بيان صحفي/);
+  assert.match(prompt, /خطوة عملية واحدة/);
+  assert.doesNotMatch(prompt, /ثلاثة أسئلة متابعة/);
 });
 
 test("simplified-regime query expands to the actual law, conditions, forms, and records", () => {
