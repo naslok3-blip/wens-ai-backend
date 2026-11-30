@@ -3300,9 +3300,13 @@ async function handleAgent(request, env, user, options = {}) {
   ].filter(Boolean).join("\n"))) {
     const reply = "أنا ونس للتيسيرات الضريبية المصرية، ومهمتي الأسئلة الضريبية فقط. اسألني عن ضريبة الدخل أو القيمة المضافة أو المرتبات أو الإقرارات أو الفاتورة الإلكترونية أو النظام الضريبي المبسط.";
     if (options.persist && env.DB && user) {
-      await env.DB.prepare(
-        "INSERT INTO messages (id,user_id,conversation_id,role,content,created_at) VALUES (?,?,?,?,?,?)"
-      ).bind(crypto.randomUUID(), user.id, conversationId, "assistant", reply, Math.floor(Date.now() / 1000)).run();
+      const timestamp = Math.floor(Date.now() / 1000);
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO messages (id,user_id,conversation_id,role,content,created_at) VALUES (?,?,?,?,?,?)")
+          .bind(crypto.randomUUID(), user.id, conversationId, "user", storedMessage, timestamp),
+        env.DB.prepare("INSERT INTO messages (id,user_id,conversation_id,role,content,created_at) VALUES (?,?,?,?,?,?)")
+          .bind(crypto.randomUUID(), user.id, conversationId, "assistant", reply, timestamp)
+      ]);
     }
     return json({
       ok: true,
