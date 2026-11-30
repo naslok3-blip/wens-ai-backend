@@ -64,7 +64,7 @@
 
   function appendInlineFormatting(parent, value) {
     const source = String(value || "");
-    const tokenPattern = /(\*\*[^*\\n]+?\*\*|\x60[^\x60\\n]+\x60)/g;
+    const tokenPattern = /(\*\*[^*\n]+?\*\*|\x60[^\x60\n]+\x60)/g;
     let cursor = 0;
     for (const match of source.matchAll(tokenPattern)) {
       if (match.index > cursor) parent.append(document.createTextNode(source.slice(cursor, match.index)));
@@ -84,16 +84,16 @@
   }
 
   function renderAssistantText(target, value) {
-    const normalized = String(value || "").replace(/\\r\\n?/g, "\\n").trim();
+    const normalized = String(value || "").replace(/\r\n?/g, "\n").trim();
     if (!normalized) return;
-    const blocks = normalized.split(/\\n{2,}/);
+    const blocks = normalized.split(/\n{2,}/);
     for (const block of blocks) {
-      const lines = block.split("\\n").map(line => line.trimEnd());
+      const lines = block.split("\n").map(line => line.trimEnd());
       const first = lines[0].trim();
-      if (lines.length === 1 && /^#{1,3}\\s+/.test(first)) {
+      if (lines.length === 1 && /^#{1,3}\s+/.test(first)) {
         const level = Math.min(3, first.match(/^#+/)[0].length);
         const heading = document.createElement("h" + level);
-        appendInlineFormatting(heading, first.replace(/^#{1,3}\\s+/, ""));
+        appendInlineFormatting(heading, first.replace(/^#{1,3}\s+/, ""));
         target.append(heading);
         continue;
       }
@@ -101,13 +101,13 @@
         target.append(document.createElement("hr"));
         continue;
       }
-      const unordered = lines.every(line => /^\\s*[-*•]\\s+/.test(line));
-      const ordered = lines.every(line => /^\\s*\\d+[.)]\\s+/.test(line));
+      const unordered = lines.every(line => /^\s*[-*•]\s+/.test(line));
+      const ordered = lines.every(line => /^\s*\d+[.)]\s+/.test(line));
       if (unordered || ordered) {
         const list = document.createElement(unordered ? "ul" : "ol");
         for (const line of lines) {
           const item = document.createElement("li");
-          appendInlineFormatting(item, line.replace(unordered ? /^\\s*[-*•]\\s+/ : /^\\s*\\d+[.)]\\s+/, ""));
+          appendInlineFormatting(item, line.replace(unordered ? /^\s*[-*•]\s+/ : /^\s*\d+[.)]\s+/, ""));
           list.append(item);
         }
         target.append(list);
