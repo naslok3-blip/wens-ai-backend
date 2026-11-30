@@ -2395,9 +2395,16 @@ async function executeAgentTool(name, args, env, user) {
       .filter((item,index,array) => array.findIndex(other => other.domain === item.domain) === index)
       .slice(0, 6);
     let reviewedPages = 0;
+    const reviewedSourceLinks = [];
+    const reviewedSections = [];
     await Promise.allSettled(candidates.map(async source => {
       try {
-        const html = await fetchText(source.url, "text/html,application/xhtml+xml,*/*");
+        // TAX mode accepts only reviewed HTML pages on approved official hosts.
+        const html = await fetchText(
+          source.url,
+          "text/html,application/xhtml+xml,*/*",
+          args.official_only === true
+        );
         const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
         const meta = [...html.matchAll(/<meta\b[^>]*>/gi)].map(match => match[0]);
         const metaValue = names => {
@@ -2416,7 +2423,7 @@ async function executeAgentTool(name, args, env, user) {
           .replace(/<(script|style|svg|noscript|nav|footer|header|form)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
           .replace(/<[^>]+>/g, " "));
         if (bodyText.length < 220) return;
-        sections.push([
+        const reviewedSection = [
           "مراجعة مباشرة لصفحة المصدر: " + pageTitle,
           "الموقع: " + source.domain,
           published ? "تاريخ النشر: " + published : "",
@@ -2424,15 +2431,21 @@ async function executeAgentTool(name, args, env, user) {
           description ? "وصف الصفحة: " + description : "",
           "محتوى الصفحة المستخرج: " + bodyText.slice(0, 2200),
           "الرابط: " + source.url
-        ].filter(Boolean).join("\n"));
+        ].filter(Boolean).join("\n");
+        sections.push(reviewedSection);
+        reviewedSections.push(reviewedSection);
+        reviewedSourceLinks.push({ ...source, title: pageTitle });
         reviewedPages++;
       } catch (error) {
         diagnostics.push("تعذرت قراءة " + source.domain + ": " + String(error?.message || error).slice(0, 80));
       }
     }));
     if (reviewedPages) engines.push("قراءة الصفحات الأصلية (" + reviewedPages + ")");
-    const results = sections.join("\n\n").slice(0, 18000);
-    if (!results || sourceLinks.length === 0) {
+    // Tax mode must use full text from reviewed official pages, never search snippets.
+    const results = (args.official_only === true ? reviewedSections : sections)
+      .join("\n\n").slice(0, 18000);
+    const verifiedSourceLinks = args.official_only === true ? reviewedSourceLinks : sourceLinks;
+    if (!results || verifiedSourceLinks.length === 0) {
       return {
         error: "جربت مصادر بحث مجانية، لكن مفيش نتائج موثوقة متاحة للطلب ده دلوقتي. مش هألف نتائج.",
         query,
@@ -2441,13 +2454,13 @@ async function executeAgentTool(name, args, env, user) {
         sources: []
       };
     }
-    const sourceMarkdown = sourceLinks.slice(0, 8)
+    const sourceMarkdown = verifiedSourceLinks.slice(0, 8)
       .map(item => "[" + item.title + "](" + item.url + ")")
       .join("\n");
     return {
       query,
       results: (results + "\n\nروابط المصادر:\n" + sourceMarkdown).slice(0, 14000),
-      sources: sourceLinks.slice(0, 8),
+      sources: verifiedSourceLinks.slice(0, 8),
       engines,
       diagnostics: diagnostics.slice(0, 3),
       searchedAt: new Date().toISOString(),
