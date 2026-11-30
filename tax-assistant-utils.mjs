@@ -10,6 +10,7 @@ export function isOfficialTaxSourceUrl(value) {
     if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) {
       return false;
     }
+    if (/\.(?:pdf|docx?|xlsx?|pptx?|zip)$/i.test(url.pathname)) return false;
     const host = url.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
     return OFFICIAL_TAX_SOURCE_DOMAINS.some(domain =>
       host === domain || host.endsWith("." + domain)
