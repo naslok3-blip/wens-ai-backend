@@ -2413,6 +2413,10 @@ async function executeAgentTool(name, args, env, user) {
           url: "https://eta.gov.eg/ar/news/qrar-wzyr-almalyt-rqm-420-lsnt-2025"
         },
         {
+          title: "مصلحة الضرائب المصرية — قرار وزير المالية 420 لسنة 2025 (صفحة رسمية بديلة)",
+          url: "https://www.eta.gov.eg/en/node/1307"
+        },
+        {
           title: "مصلحة الضرائب المصرية — فهرس القوانين الضريبية والتعديلات",
           url: "https://www.eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl"
         },
@@ -2484,7 +2488,13 @@ async function executeAgentTool(name, args, env, user) {
         ].filter(Boolean).join("\n");
         sections.push(reviewedSection);
         reviewedSections.push(reviewedSection);
-        reviewedSourceLinks.push({ ...source, title: pageTitle });
+        reviewedSourceLinks.push({
+          ...source,
+          title: pageTitle,
+          publishedAt: published || null,
+          modifiedAt: modified || null,
+          reviewedAt: new Date().toISOString()
+        });
         reviewedPages++;
       } catch (error) {
         diagnostics.push("تعذرت قراءة " + source.domain + ": " + String(error?.message || error).slice(0, 80));
