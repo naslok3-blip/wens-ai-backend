@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   isOfficialTaxSourceUrl,
+  isTaxRelatedQuestion,
   buildTaxSearchQuery,
   selectTaxSourceCandidates,
   hasSufficientTaxEvidence,
@@ -22,6 +23,15 @@ test("official tax source validation rejects lookalikes and unsafe URL forms", (
   assert.equal(isOfficialTaxSourceUrl("https://eta.gov.eg:8443/"), false);
   assert.equal(isOfficialTaxSourceUrl("https://user@eta.gov.eg/"), false);
   assert.equal(isOfficialTaxSourceUrl("javascript:alert(1)"), false);
+});
+
+test("tax-only scope accepts Egyptian tax questions and rejects unrelated chat", () => {
+  assert.equal(isTaxRelatedQuestion("ما شروط ضريبة القيمة المضافة؟"), true);
+  assert.equal(isTaxRelatedQuestion("ما خطوات الإقرار الضريبي والفاتورة الإلكترونية؟"), true);
+  assert.equal(isTaxRelatedQuestion("هل ينطبق النظام الضريبي المبسط على مشروعي؟"), true);
+  assert.equal(isTaxRelatedQuestion("ما موعد مباراة الأهلي؟"), false);
+  assert.equal(isTaxRelatedQuestion("طريقة عمل البيتزا في البيت"), false);
+  assert.equal(isTaxRelatedQuestion(""), false);
 });
 
 test("tax search query includes the question and official source filter", () => {
