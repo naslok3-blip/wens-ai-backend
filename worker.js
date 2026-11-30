@@ -409,6 +409,24 @@ async function conversationsRoute(request, env, user, path) {
     return json({ ok: true, conversation: { id, title, created_at: now, updated_at: now, archived_at: null } });
   }
 
+  const messagesMatch = path.match(/^\\/api\\/conversations\\/([A-Za-z0-9_-]{1,100})\\/messages$/);
+  if (messagesMatch) {
+    if (request.method !== "GET") return json({ error: "طريقة الطلب غير مدعومة." }, 405);
+    const id = messagesMatch[1];
+    const existing = await db.prepare(
+      "SELECT id,archived_at FROM conversations WHERE id=? AND user_id=? LIMIT 1"
+    ).bind(id, user.id).first();
+    if (!existing || existing.archived_at) {
+      return json({ error: "المحادثة غير موجودة أو مؤرشفة." }, 404);
+    }
+    const rows = await db.prepare(
+      "SELECT role,content,created_at FROM messages " +
+      "WHERE user_id=? AND conversation_id=? AND role IN ('user','assistant') " +
+      "ORDER BY created_at DESC,rowid DESC LIMIT 100"
+    ).bind(user.id, id).all();
+    return json({ ok: true, messages: (rows.results || []).reverse() });
+  }
+
   const match = path.match(/^\/api\/conversations\/([A-Za-z0-9_-]{1,100})$/);
   if (!match) return json({ error: "المحادثة غير موجودة." }, 404);
   const id = match[1];
