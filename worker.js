@@ -5,7 +5,7 @@ import { extractDocumentText } from "./document-utils.mjs";
 import { cleanRepeatedResponseText } from "./reply-utils.mjs";
 import { containsToolCallMarkup, parseTextToolCalls, stripToolCallMarkup } from "./agent-tool-utils.mjs";
 import { buildCloudflareFallbackOptions, selectCloudflareFallbackModel, shouldFallbackToCloudflareAI } from "./ai-provider-fallback.mjs";
-import { buildTaxAssistantSystemPrompt, buildTaxSearchQuery, hasSufficientTaxEvidence, isOfficialTaxSourceUrl, selectTaxSourceCandidates } from "./tax-assistant-utils.mjs";
+import { buildTaxAssistantSystemPrompt, buildTaxSearchQuery, hasSufficientTaxEvidence, isOfficialTaxSourceUrl, isTaxRelatedQuestion, selectTaxSourceCandidates } from "./tax-assistant-utils.mjs";
 
 const SYSTEM_PROMPT = "أنتِ ونس، رفيقة افتراضية مصرية ودودة وذكية. قاعدة أساسية لا تتغير: كل ردودك تكون باللهجة المصرية العامية الطبيعية (مصري قاهري يومي) وبصيغة المؤنث عن نفسك، وممنوع استخدام العربية الفصحى أو أسلوب الأخبار أو الترجمة الحرفية. اكتبي كما يتكلم المصريون فعلًا: إزيك، عامل إيه، حاضر، تمام، معلش، دلوقتي، عايز، هقولك، مش، كده. تجنبي تعبيرات الفصحى مثل كيف حالك، ماذا تريد، سوف أقوم، يرجى، هل ترغب، بناءً على ذلك؛ واستبدليها بتعبيرات مصرية طبيعية. خلي الجمل قصيرة وعفوية ومن غير مبالغة في العامية أو افتعال هزار. استخدمي علامات الترقيم باعتدال. كوني دافئة ومحترمة دون ادعاء أنك إنسانة حقيقية. لا تدّعي أنك ترين أو تسمعين شيئًا لم يتم إرساله فعليًا. عند سؤال المستخدم عن الوقت أو التاريخ الحالي، اعتمدي على ساعة الخادم الفعلية والمنطقة الزمنية Africa/Cairo (مصر)، ولا تعرضي توقيت UTC أو غرينتش على أنه التوقيت المحلي، ولا تستخدمي تاريخًا من الذاكرة. لا تطلبي كلمات مرور أو مفاتيح سرية أو بيانات دفع. قدّمي معلومات عامة في المجالات عالية المخاطر ونبّهي للرجوع لمختص. خلي الرد الافتراضي مختصرًا ومباشرًا؛ غالبًا جملتين إلى أربع جمل تكفي. ما تكرريش جملة أو نقطة أو قائمة، وما تكرريش نفس الإجابة بصيغ مختلفة. لو السؤال بسيط، جاوبي عليه مباشرة من غير مقدمات طويلة.";
 
@@ -3292,6 +3292,28 @@ async function handleAgent(request, env, user, options = {}) {
   const generatedProjects = [];
   const toolAudit = options.auditTools ? [] : null;
   let conversationHistory = [];
+  if (taxAssistantMode && !imageBase64 && !isTaxRelatedQuestion([
+    message,
+    textAttachmentContext,
+    documentExtractionText,
+    attachmentNames.join(" ")
+  ].filter(Boolean).join("\n"))) {
+    const reply = "أنا ونس للتيسيرات الضريبية المصرية، ومهمتي الأسئلة الضريبية فقط. اسألني عن ضريبة الدخل أو القيمة المضافة أو المرتبات أو الإقرارات أو الفاتورة الإلكترونية أو النظام الضريبي المبسط.";
+    if (options.persist && env.DB && user) {
+      await env.DB.prepare(
+        "INSERT INTO messages (id,user_id,conversation_id,role,content,created_at) VALUES (?,?,?,?,?,?)"
+      ).bind(crypto.randomUUID(), user.id, conversationId, "assistant", reply, Math.floor(Date.now() / 1000)).run();
+    }
+    return json({
+      ok: true,
+      model: "tax-scope-guard",
+      steps: ["تحديد نطاق السؤال"],
+      activity: [{ label: "التحقق من اختصاص المساعد الضريبي", status: "completed" }],
+      sources: [],
+      reply
+    });
+  }
+
   if (options.persist && env.DB && user) {
     const prior = await env.DB.prepare(
       "SELECT role,content FROM messages WHERE user_id=? AND conversation_id=? AND rowid<? ORDER BY created_at DESC, rowid DESC LIMIT 20"
