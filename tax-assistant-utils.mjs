@@ -20,6 +20,12 @@ export function isOfficialTaxSourceUrl(value) {
   }
 }
 
+export function isTaxRelatedQuestion(value) {
+  const normalized = normalizeTaxSourceText(value);
+  if (!normalized) return false;
+  return /(?:ضريب|مصلحة الضرائب|القيمة المضافه|ضريبه الدخل|ضريبه المرتبات|كسب العمل|ضريبه العقاريه|فاتوره الكترونيه|ايصال الكتروني|اقرار ضريبي|اقرارات ضريبيه|ملف ضريبي|تسجيل ضريبي|بطاقه ضريبيه|ممولي|ممول|النظام المبسط|نظام ضريبي|التيسيرات|قانون 6 لسنه 2025|قرار 420 لسنه 2025|خصم وتحصيل|دمغه|vat|tax(?:ation)?)/i.test(normalized);
+}
+
 export function buildTaxSearchQuery(value) {
   const rawQuestion = String(value || "").replace(/\s+/g, " ").trim();
   const normalized = normalizeTaxSourceText(rawQuestion);
