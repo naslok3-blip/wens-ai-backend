@@ -36,10 +36,10 @@ test("WensTax UI exposes a guided non-sensitive assessment and official source p
   assert.match(html, /id="caseRegistration"/);
   assert.match(html, /id="caseConsulting"/);
   assert.match(html, /ابدأ التقييم بالمصادر الرسمية/);
-  assert.match(client, /taxAssistantMode:\\s*true/);
-  assert.match(client, /form\\.requestSubmit\\(\\)/);
+  assert.match(client, /taxAssistantMode:\s*true/);
+  assert.match(client, /form\.requestSubmit\(\)/);
   assert.match(client, /عرض المصادر الحكومية الرسمية/);
-  assert.match(client, /const seenSources = new Set\\(\\)/);
+  assert.match(client, /const seenSources = new Set\(\)/);
 });
 
 test("tax-only scope accepts Egyptian tax questions and rejects unrelated chat", () => {
@@ -48,6 +48,8 @@ test("tax-only scope accepts Egyptian tax questions and rejects unrelated chat",
   assert.equal(isTaxRelatedQuestion("ما قواعد قانون رقم 6 لسنة 2025؟"), true);
   assert.equal(isTaxRelatedQuestion("ما المقصود بالقيمة المضافة؟"), true);
   assert.equal(isTaxRelatedQuestion("متى أقدم الإقرار؟"), true);
+  assert.equal(isTaxRelatedQuestion("ما ضوابط الفاتورة الإلكترونية؟"), true);
+  assert.equal(isTaxRelatedQuestion("ما ضوابط الإيصال الإلكتروني؟"), true);
   assert.equal(isTaxRelatedQuestion("هل ينطبق النظام الضريبي المبسط على مشروعي؟"), true);
   assert.equal(isTaxRelatedQuestion("ما موعد مباراة الأهلي؟"), false);
   assert.equal(isTaxRelatedQuestion("طريقة عمل البيتزا في البيت"), false);
