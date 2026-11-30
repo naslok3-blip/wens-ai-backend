@@ -409,7 +409,7 @@ async function conversationsRoute(request, env, user, path) {
     return json({ ok: true, conversation: { id, title, created_at: now, updated_at: now, archived_at: null } });
   }
 
-  const messagesMatch = path.match(/^\\/api\\/conversations\\/([A-Za-z0-9_-]{1,100})\\/messages$/);
+  const messagesMatch = path.match(new RegExp("^/api/conversations/([A-Za-z0-9_-]{1,100})/messages$"));
   if (messagesMatch) {
     if (request.method !== "GET") return json({ error: "طريقة الطلب غير مدعومة." }, 405);
     const id = messagesMatch[1];
