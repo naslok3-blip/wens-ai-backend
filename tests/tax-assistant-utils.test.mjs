@@ -28,6 +28,9 @@ test("official tax source validation rejects lookalikes and unsafe URL forms", (
 test("tax-only scope accepts Egyptian tax questions and rejects unrelated chat", () => {
   assert.equal(isTaxRelatedQuestion("ما شروط ضريبة القيمة المضافة؟"), true);
   assert.equal(isTaxRelatedQuestion("ما خطوات الإقرار الضريبي والفاتورة الإلكترونية؟"), true);
+  assert.equal(isTaxRelatedQuestion("ما قواعد قانون رقم 6 لسنة 2025؟"), true);
+  assert.equal(isTaxRelatedQuestion("ما المقصود بالقيمة المضافة؟"), true);
+  assert.equal(isTaxRelatedQuestion("متى أقدم الإقرار؟"), true);
   assert.equal(isTaxRelatedQuestion("هل ينطبق النظام الضريبي المبسط على مشروعي؟"), true);
   assert.equal(isTaxRelatedQuestion("ما موعد مباراة الأهلي؟"), false);
   assert.equal(isTaxRelatedQuestion("طريقة عمل البيتزا في البيت"), false);
