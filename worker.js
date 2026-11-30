@@ -2396,6 +2396,29 @@ async function executeAgentTool(name, args, env, user) {
       }));
     }
 
+    // Tax-mode fallback: seed the search with stable, first-party Egyptian Tax Authority
+    // pages so an external search engine's HTML layout or RSS coverage cannot make
+    // every official result disappear. These are still fetched and parsed below;
+    // merely listing a URL never counts as verified evidence.
+    if (args.official_only === true) {
+      const officialTaxPages = [
+        {
+          title: "مصلحة الضرائب المصرية — الأسئلة الشائعة والتيسيرات الضريبية",
+          url: "https://www.eta.gov.eg/ar/alasylt-alshayt"
+        },
+        {
+          title: "مصلحة الضرائب المصرية — النظام الضريبي المبسط وفق القانون 6 لسنة 2025",
+          url: "https://www.eta.gov.eg/ar/news/alnzam-aldryby-almbst-wfqa-llqanwn-rqm-6-lsnt-2025-frst-daymt-ldm-almnshat-alsghyrt"
+        },
+        {
+          title: "مصلحة الضرائب المصرية — قرار وزير المالية 420 لسنة 2025",
+          url: "https://eta.gov.eg/ar/news/qrar-wzyr-almalyt-rqm-420-lsnt-2025"
+        }
+      ];
+      for (const source of officialTaxPages) addSource(source.title, source.url);
+      engines.push("صفحات مرجعية مباشرة من مصلحة الضرائب المصرية");
+    }
+
     await Promise.allSettled(jobs);
 
     // Read original publisher pages rather than relying only on search snippets.
