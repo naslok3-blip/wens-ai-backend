@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   isOfficialTaxSourceUrl,
   buildTaxSearchQuery,
+  selectTaxSourceCandidates,
   hasSufficientTaxEvidence,
   buildTaxAssistantSystemPrompt
 } from "../tax-assistant-utils.mjs";
@@ -59,4 +60,32 @@ test("tax prompt contains non-binding and no-personal-id safeguards", () => {
   assert.match(prompt, /ليست فتوى/);
   assert.match(prompt, /الرقم القومي/);
   assert.match(prompt, /لا تخمني/);
+});
+
+test("tax candidate selection keeps multiple pages from the same official authority", () => {
+  const links = [
+    { title: "نتيجة عامة", url: "https://eta.gov.eg/ar/news/other" },
+    { title: "الأسئلة الشائعة", url: "https://www.eta.gov.eg/ar/alasylt-alshayt" },
+    { title: "النظام الضريبي المبسط وفق القانون 6 لسنة 2025", url: "https://www.eta.gov.eg/ar/news/alnzam-aldryby-almbst-wfqa-llqanwn-rqm-6-lsnt-2025-frst-daymt-ldm-almnshat-alsghyrt-wthqyq" },
+    { title: "قرار وزير المالية 420 لسنة 2025", url: "https://eta.gov.eg/ar/news/qrar-wzyr-almalyt-rqm-420-lsnt-2025" },
+    { title: "موقع غير رسمي", url: "https://example.com/tax" }
+  ];
+  const selected = selectTaxSourceCandidates(links, "شروط الاستفادة من النظام الضريبي المبسط", 6);
+  assert.equal(selected.length, 4);
+  assert.ok(selected.some(item => item.url.includes("alasylt-alshayt")));
+  assert.ok(selected.some(item => item.url.includes("alnzam-aldryby-almbst")));
+  assert.ok(selected.some(item => item.url.includes("qrar-wzyr-almalyt-rqm-420")));
+  assert.equal(new Set(selected.map(item => new URL(item.url).hostname)).size, 1);
+});
+
+test("tax evidence accepts multiple independently reviewed pages on the same official domain", () => {
+  const sources = [
+    { url: "https://eta.gov.eg/ar/alasylt-alshayt" },
+    { url: "https://eta.gov.eg/ar/news/qrar-wzyr-almalyt-rqm-420-lsnt-2025" }
+  ];
+  const results = "مراجعة مباشرة لصفحة المصدر: الأسئلة الشائعة\nمحتوى الصفحة المستخرج: " +
+    "النظام المبسط والالتزامات الرسمية. ".repeat(20) +
+    "\nمراجعة مباشرة لصفحة المصدر: قرار 420 لسنة 2025\nمحتوى الصفحة المستخرج: " +
+    "النماذج والسجلات الرسمية. ".repeat(20);
+  assert.equal(hasSufficientTaxEvidence({ sources, reviewedPages: 2, results }), true);
 });
