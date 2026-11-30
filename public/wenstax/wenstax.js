@@ -80,32 +80,44 @@
       bubble.append(fileList);
     }
 
-    const validSources = Array.isArray(sources) ? sources.filter(item =>
-      isOfficialUrl(item?.url) && String(item?.title || "").trim()
-    ).slice(0, 6) : [];
+    const seenSources = new Set();
+    const validSources = Array.isArray(sources) ? sources.filter(item => {
+      if (!isOfficialUrl(item?.url) || !String(item?.title || "").trim()) return false;
+      try {
+        const canonical = new URL(item.url);
+        canonical.hash = "";
+        const key = canonical.href;
+        if (seenSources.has(key)) return false;
+        seenSources.add(key);
+        return true;
+      } catch { return false; }
+    }).slice(0, 6) : [];
 
     if (who === "assistant" && validSources.length) {
-      const list = document.createElement("div");
+      const list = document.createElement("details");
       list.className = "source-list";
-      const heading = document.createElement("div");
+      const heading = document.createElement("summary");
       heading.className = "source-title";
-      heading.textContent = "المراجع الحكومية التي تمت مراجعتها";
+      heading.textContent = "عرض المصادر الحكومية الرسمية (" + validSources.length + ")";
       list.append(heading);
+      const items = document.createElement("div");
+      items.className = "source-items";
       for (const source of validSources) {
         const link = document.createElement("a");
         link.href = source.url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
-        link.textContent = source.title;
+        link.textContent = String(source.title).trim().slice(0, 180);
         const domain = document.createElement("small");
         const metadata = [
-          source.publishedAt ? "نشر: " + String(source.publishedAt) : "",
-          source.modifiedAt ? "تحديث: " + String(source.modifiedAt) : "",
+          source.publishedAt ? "نشر: " + String(source.publishedAt).slice(0, 40) : "",
+          source.modifiedAt ? "تحديث: " + String(source.modifiedAt).slice(0, 40) : "",
           new URL(source.url).hostname
         ].filter(Boolean);
         domain.textContent = metadata.join(" · ");
-        list.append(link, domain);
+        items.append(link, domain);
       }
+      list.append(items);
       bubble.append(list);
     }
     row.append(bubble);
