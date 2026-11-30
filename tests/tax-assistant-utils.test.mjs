@@ -75,7 +75,7 @@ test("tax candidate selection keeps multiple pages from the same official author
   assert.ok(selected.some(item => item.url.includes("alasylt-alshayt")));
   assert.ok(selected.some(item => item.url.includes("alnzam-aldryby-almbst")));
   assert.ok(selected.some(item => item.url.includes("qrar-wzyr-almalyt-rqm-420")));
-  assert.equal(new Set(selected.map(item => new URL(item.url).hostname.replace(/^www\\./, ""))).size, 1);
+  assert.equal(new Set(selected.map(item => new URL(item.url).hostname.toLowerCase().replace("www.", ""))).size, 1);
 });
 
 test("tax evidence accepts multiple independently reviewed pages on the same official domain", () => {
