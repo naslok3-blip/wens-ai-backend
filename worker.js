@@ -104,6 +104,8 @@ const ADMIN_COOKIE = "wens_admin_session";
 let adminTablesReady;
 let conversationSchemaReady;
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
+const WENS_TAX_SEARCH_CACHE = new Map();
+const WENS_TAX_SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
@@ -1997,6 +1999,12 @@ async function executeAgentTool(name, args, env, user) {
   if (name === "search_web") {
     const query = String(args.query || "").trim().slice(0, 300);
     if (query.length < 2) return { error: "اكتبي موضوع بحث أو سؤالًا واضحًا." };
+    const taxCacheKey = args.official_only === true ? query.toLowerCase().replace(/\s+/g, " ").trim() : "";
+    if (taxCacheKey) {
+      const cached = WENS_TAX_SEARCH_CACHE.get(taxCacheKey);
+      if (cached && cached.expiresAt > Date.now()) return { ...cached.value, cacheHit: true };
+      if (cached) WENS_TAX_SEARCH_CACHE.delete(taxCacheKey);
+    }
 
     // Free, keyless public sources. Do not depend on Browser Run or paid search credits.
     const diagnostics = [];
@@ -2109,6 +2117,8 @@ async function executeAgentTool(name, args, env, user) {
       else diagnostics.push(engineName + ": no relevant items");
     };
 
+    // Tax mode skips unrelated public search engines and reviews curated official tax pages only.
+    if (args.official_only !== true) {
     // Google News RSS is a free public feed; it may temporarily return HTTP 503.
     jobs.push(readRss(
       "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&" +
@@ -2247,6 +2257,8 @@ async function executeAgentTool(name, args, env, user) {
         if (pages.length) engines.push(lang === "ar" ? "Arabic Wikipedia" : "Wikipedia");
         else diagnostics.push("Wikipedia: no matching pages");
       })().catch(error => diagnostics.push("Wikipedia: " + String(error?.message || error).slice(0, 100))));
+    }
+
     }
 
     if (egyptNationalTeamQuery) {
@@ -2443,7 +2455,7 @@ async function executeAgentTool(name, args, env, user) {
       return score;
     };
     const candidates = args.official_only === true
-      ? selectTaxSourceCandidates(sourceLinks, query, 6)
+      ? selectTaxSourceCandidates(sourceLinks, query, 4)
       : [...sourceLinks]
           .sort((a,b) => rankSource(b) - rankSource(a))
           .filter((item,index,array) => array.findIndex(other => other.domain === item.domain) === index)
@@ -2517,7 +2529,7 @@ async function executeAgentTool(name, args, env, user) {
     const sourceMarkdown = verifiedSourceLinks.slice(0, 8)
       .map(item => "[" + item.title + "](" + item.url + ")")
       .join("\n");
-    return {
+    const completedResult = {
       query,
       results: (results + "\n\nروابط المصادر:\n" + sourceMarkdown).slice(0, 14000),
       sources: verifiedSourceLinks.slice(0, 8),
@@ -2525,8 +2537,20 @@ async function executeAgentTool(name, args, env, user) {
       diagnostics: diagnostics.slice(0, 3),
       searchedAt: new Date().toISOString(),
       freeSearch: true,
-      reviewedPages
+      reviewedPages,
+      cacheHit: false
     };
+    if (taxCacheKey && reviewedPages >= 1) {
+      if (WENS_TAX_SEARCH_CACHE.size >= 100) {
+        const oldestKey = WENS_TAX_SEARCH_CACHE.keys().next().value;
+        if (oldestKey) WENS_TAX_SEARCH_CACHE.delete(oldestKey);
+      }
+      WENS_TAX_SEARCH_CACHE.set(taxCacheKey, {
+        expiresAt: Date.now() + WENS_TAX_SEARCH_CACHE_TTL_MS,
+        value: completedResult
+      });
+    }
+    return completedResult;
   }
   if (name === "open_webpage") {
     if (!env.BROWSER) return { error: "خاصية قراءة المواقع غير مربوطة بعد." };
