@@ -29,6 +29,53 @@ export function buildTaxSearchQuery(value) {
   ].filter(Boolean).join(" ");
 }
 
+function normalizeTaxSourceText(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+export function selectTaxSourceCandidates(sourceLinks, query, maximum = 6) {
+  const stopWords = new Set([
+    "ما", "ماذا", "هل", "من", "في", "عن", "على", "الي", "إلى", "كيف",
+    "هو", "هي", "مع", "و", "او", "أو", "ثم", "هل", "يمكن", "ام", "اي"
+  ]);
+  const queryTokens = normalizeTaxSourceText(query)
+    .split(/\s+/)
+    .filter(token => token.length > 2 && !stopWords.has(token));
+  const unique = new Map();
+  for (const item of Array.isArray(sourceLinks) ? sourceLinks : []) {
+    if (!isOfficialTaxSourceUrl(item?.url)) continue;
+    if (!unique.has(item.url)) unique.set(item.url, item);
+  }
+  const priority = item => {
+    let score = 0;
+    let path = "";
+    try { path = new URL(item.url).pathname.toLowerCase(); } catch {}
+    if (path.includes("alasylt-alshayt")) score += 30;
+    if (path.includes("alnzam-aldryby-almbst")) score += 35;
+    if (path.includes("qrar-wzyr-almalyt-rqm-420")) score += 28;
+    if (path.includes("qwanyn-aldrybt-ly-aldkhl")) score += 20;
+    if (path.includes("alaslahat-aldrybyt")) score += 12;
+    if (path.includes("astjabt-lmtalb-almjtm-aldryby")) score += 10;
+    return score;
+  };
+  return [...unique.values()]
+    .map((item, index) => {
+      const haystack = normalizeTaxSourceText([item.title, item.url].join(" "));
+      const relevance = queryTokens.reduce((score, token) =>
+        score + (haystack.includes(token) ? 4 : 0), 0);
+      return { item, index, score: priority(item) + relevance };
+    })
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, Math.max(1, Math.min(10, Number(maximum) || 6)))
+    .map(entry => entry.item);
+}
+
 export function hasSufficientTaxEvidence(result) {
   const sources = Array.isArray(result?.sources) ? result.sources : [];
   const official = sources.filter(item => isOfficialTaxSourceUrl(item?.url));
