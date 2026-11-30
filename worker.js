@@ -31,8 +31,8 @@ async function runWensAgentTextModel(env, model, options = {}) {
     const payload = {
       model,
       input: toResponsesInput(options.messages),
-      max_output_tokens: Math.min(8192, Math.max(options.deepThink ? 3072 : 1200, requestedOutputTokens)),
-      reasoning: { effort: options.deepThink ? "high" : "medium" },
+      max_output_tokens: options.fastResponse ? Math.min(700, Math.max(450, requestedOutputTokens || 600)) : Math.min(8192, Math.max(options.deepThink ? 3072 : 1200, requestedOutputTokens)),
+      reasoning: { effort: options.deepThink ? "high" : options.fastResponse ? "low" : "medium" },
       store: false
     };
     const tools = toResponsesTools(options.tools);
@@ -3539,8 +3539,9 @@ async function handleAgent(request, env, user, options = {}) {
         messages,
         tools: taxAssistantMode ? agentTools().filter(item => item.function?.name === "search_web") : agentTools(),
         temperature: 0.2,
-        max_tokens: deepThink ? 1500 : 850,
+        max_tokens: taxAssistantMode ? 600 : deepThink ? 1500 : 850,
         deepThink: useReasoningModel,
+        fastResponse: taxAssistantMode && !deepThink,
         useWebSearch: requiresExternalSearch && !taxAssistantMode
       };
       if (model === "@cf/zai-org/glm-4.7-flash") {
