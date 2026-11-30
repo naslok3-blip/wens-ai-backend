@@ -1,8 +1,9 @@
-const CACHE = "wens-ai-v10";
+const CACHE = "wens-ai-v12";
 const STATIC_ASSETS = [
   "/", "/index.html", "/admin.html", "/style.css", "/admin.css",
   "/app.js", "/admin.js", "/owner-panel.js", "/owner-panel.css",
-  "/manifest.json", "/avatar.jpg"
+  "/manifest.json", "/avatar.jpg",
+  "/wenstax/", "/wenstax/wenstax.css", "/wenstax/wenstax.js"
 ];
 
 self.addEventListener("install", event => {
@@ -37,12 +38,15 @@ self.addEventListener("fetch", event => {
       fetch(request).then(response => {
         if (response.ok) {
           const copy = response.clone();
-          event.waitUntil(caches.open(CACHE).then(cache => cache.put("/", copy)));
+          event.waitUntil(caches.open(CACHE).then(async cache => {
+            await cache.put(request, copy);
+            if (url.pathname === "/") await cache.put("/", response.clone());
+          }));
         }
         return response;
       }).catch(async () => {
-        const cached = await caches.match("/");
-        return cached || caches.match("/index.html");
+        const cached = await caches.match(request);
+        return cached || caches.match("/") || caches.match("/index.html");
       })
     );
     return;
