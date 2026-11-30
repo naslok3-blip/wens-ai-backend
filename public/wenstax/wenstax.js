@@ -49,6 +49,9 @@
       const url = new URL(value);
       const host = url.hostname.toLowerCase().replace(/^www\./, "");
       return url.protocol === "https:" &&
+        !url.username && !url.password &&
+        (!url.port || url.port === "443") &&
+        !/\.(?:pdf|docx?|xlsx?|pptx?|zip)$/i.test(url.pathname) &&
         ["eta.gov.eg", "mof.gov.eg", "incometax.gov.eg"].some(domain =>
           host === domain || host.endsWith("." + domain)
         );
@@ -59,13 +62,75 @@
     messages.scrollTop = messages.scrollHeight;
   }
 
+  function appendInlineFormatting(parent, value) {
+    const source = String(value || "");
+    const tokenPattern = /(\*\*[^*\\n]+?\*\*|\x60[^\x60\\n]+\x60)/g;
+    let cursor = 0;
+    for (const match of source.matchAll(tokenPattern)) {
+      if (match.index > cursor) parent.append(document.createTextNode(source.slice(cursor, match.index)));
+      const token = match[0];
+      if (token.startsWith("**")) {
+        const strong = document.createElement("strong");
+        strong.textContent = token.slice(2, -2);
+        parent.append(strong);
+      } else {
+        const code = document.createElement("code");
+        code.textContent = token.slice(1, -1);
+        parent.append(code);
+      }
+      cursor = match.index + token.length;
+    }
+    if (cursor < source.length) parent.append(document.createTextNode(source.slice(cursor)));
+  }
+
+  function renderAssistantText(target, value) {
+    const normalized = String(value || "").replace(/\\r\\n?/g, "\\n").trim();
+    if (!normalized) return;
+    const blocks = normalized.split(/\\n{2,}/);
+    for (const block of blocks) {
+      const lines = block.split("\\n").map(line => line.trimEnd());
+      const first = lines[0].trim();
+      if (lines.length === 1 && /^#{1,3}\\s+/.test(first)) {
+        const level = Math.min(3, first.match(/^#+/)[0].length);
+        const heading = document.createElement("h" + level);
+        appendInlineFormatting(heading, first.replace(/^#{1,3}\\s+/, ""));
+        target.append(heading);
+        continue;
+      }
+      if (lines.length === 1 && /^---+$/.test(first)) {
+        target.append(document.createElement("hr"));
+        continue;
+      }
+      const unordered = lines.every(line => /^\\s*[-*•]\\s+/.test(line));
+      const ordered = lines.every(line => /^\\s*\\d+[.)]\\s+/.test(line));
+      if (unordered || ordered) {
+        const list = document.createElement(unordered ? "ul" : "ol");
+        for (const line of lines) {
+          const item = document.createElement("li");
+          appendInlineFormatting(item, line.replace(unordered ? /^\\s*[-*•]\\s+/ : /^\\s*\\d+[.)]\\s+/, ""));
+          list.append(item);
+        }
+        target.append(list);
+        continue;
+      }
+      const paragraph = document.createElement("p");
+      lines.forEach((line, index) => {
+        if (index) paragraph.append(document.createElement("br"));
+        appendInlineFormatting(paragraph, line);
+      });
+      target.append(paragraph);
+    }
+  }
+
   function addMessage(text, who = "assistant", sources = [], attachmentNames = []) {
     const row = document.createElement("article");
     row.className = "message " + who;
     const bubble = document.createElement("div");
     bubble.className = "bubble";
     const body = document.createElement("div");
-    body.textContent = String(text || "");
+    body.className = "assistant-content";
+    if (who === "assistant") renderAssistantText(body, text);
+    else body.textContent = String(text || "");
     bubble.append(body);
 
     if (who === "user" && Array.isArray(attachmentNames) && attachmentNames.length) {
