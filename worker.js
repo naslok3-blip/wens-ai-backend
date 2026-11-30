@@ -5,7 +5,7 @@ import { extractDocumentText } from "./document-utils.mjs";
 import { cleanRepeatedResponseText } from "./reply-utils.mjs";
 import { containsToolCallMarkup, parseTextToolCalls, stripToolCallMarkup } from "./agent-tool-utils.mjs";
 import { buildCloudflareFallbackOptions, selectCloudflareFallbackModel, shouldFallbackToCloudflareAI } from "./ai-provider-fallback.mjs";
-import { buildTaxAssistantSystemPrompt, buildTaxSearchQuery, hasSufficientTaxEvidence, isOfficialTaxSourceUrl } from "./tax-assistant-utils.mjs";
+import { buildTaxAssistantSystemPrompt, buildTaxSearchQuery, hasSufficientTaxEvidence, isOfficialTaxSourceUrl, selectTaxSourceCandidates } from "./tax-assistant-utils.mjs";
 
 const SYSTEM_PROMPT = "أنتِ ونس، رفيقة افتراضية مصرية ودودة وذكية. قاعدة أساسية لا تتغير: كل ردودك تكون باللهجة المصرية العامية الطبيعية (مصري قاهري يومي) وبصيغة المؤنث عن نفسك، وممنوع استخدام العربية الفصحى أو أسلوب الأخبار أو الترجمة الحرفية. اكتبي كما يتكلم المصريون فعلًا: إزيك، عامل إيه، حاضر، تمام، معلش، دلوقتي، عايز، هقولك، مش، كده. تجنبي تعبيرات الفصحى مثل كيف حالك، ماذا تريد، سوف أقوم، يرجى، هل ترغب، بناءً على ذلك؛ واستبدليها بتعبيرات مصرية طبيعية. خلي الجمل قصيرة وعفوية ومن غير مبالغة في العامية أو افتعال هزار. استخدمي علامات الترقيم باعتدال. كوني دافئة ومحترمة دون ادعاء أنك إنسانة حقيقية. لا تدّعي أنك ترين أو تسمعين شيئًا لم يتم إرساله فعليًا. عند سؤال المستخدم عن الوقت أو التاريخ الحالي، اعتمدي على ساعة الخادم الفعلية والمنطقة الزمنية Africa/Cairo (مصر)، ولا تعرضي توقيت UTC أو غرينتش على أنه التوقيت المحلي، ولا تستخدمي تاريخًا من الذاكرة. لا تطلبي كلمات مرور أو مفاتيح سرية أو بيانات دفع. قدّمي معلومات عامة في المجالات عالية المخاطر ونبّهي للرجوع لمختص. خلي الرد الافتراضي مختصرًا ومباشرًا؛ غالبًا جملتين إلى أربع جمل تكفي. ما تكرريش جملة أو نقطة أو قائمة، وما تكرريش نفس الإجابة بصيغ مختلفة. لو السؤال بسيط، جاوبي عليه مباشرة من غير مقدمات طويلة.";
 
@@ -2396,23 +2396,29 @@ async function executeAgentTool(name, args, env, user) {
       }));
     }
 
-    // Tax-mode fallback: seed the search with stable, first-party Egyptian Tax Authority
-    // pages so an external search engine's HTML layout or RSS coverage cannot make
-    // every official result disappear. These are still fetched and parsed below;
-    // merely listing a URL never counts as verified evidence.
+    // First-party Egyptian Tax Authority pages are the stable fallback when
+    // search-engine markup changes or a new legal topic is poorly indexed.
     if (args.official_only === true) {
       const officialTaxPages = [
         {
-          title: "مصلحة الضرائب المصرية — الأسئلة الشائعة والتيسيرات الضريبية",
+          title: "مصلحة الضرائب المصرية — الأسئلة الشائعة المحدثة 2026",
           url: "https://www.eta.gov.eg/ar/alasylt-alshayt"
         },
         {
           title: "مصلحة الضرائب المصرية — النظام الضريبي المبسط وفق القانون 6 لسنة 2025",
-          url: "https://www.eta.gov.eg/ar/news/alnzam-aldryby-almbst-wfqa-llqanwn-rqm-6-lsnt-2025-frst-daymt-ldm-almnshat-alsghyrt"
+          url: "https://www.eta.gov.eg/ar/news/alnzam-aldryby-almbst-wfqa-llqanwn-rqm-6-lsnt-2025-frst-daymt-ldm-almnshat-alsghyrt-wthqyq"
         },
         {
           title: "مصلحة الضرائب المصرية — قرار وزير المالية 420 لسنة 2025",
           url: "https://eta.gov.eg/ar/news/qrar-wzyr-almalyt-rqm-420-lsnt-2025"
+        },
+        {
+          title: "مصلحة الضرائب المصرية — فهرس القوانين الضريبية والتعديلات",
+          url: "https://www.eta.gov.eg/ar/content/qwanyn-aldrybt-ly-aldkhl"
+        },
+        {
+          title: "مصلحة الضرائب المصرية — الإصلاحات الضريبية وبيئة الأعمال",
+          url: "https://eta.gov.eg/ar/news/alaslahat-aldrybyt-wtathyrha-ly-byyt-alamal-walastthmar"
         }
       ];
       for (const source of officialTaxPages) addSource(source.title, source.url);
@@ -2421,7 +2427,8 @@ async function executeAgentTool(name, args, env, user) {
 
     await Promise.allSettled(jobs);
 
-    // Read original publisher pages rather than relying only on search snippets.
+    // Ordinary research prefers domain diversity. TAX research must instead
+    // review several distinct first-party pages even when they share eta.gov.eg.
     const rankSource = item => {
       const host = String(item.domain || "").toLowerCase();
       let score = 0;
@@ -2431,10 +2438,12 @@ async function executeAgentTool(name, args, env, user) {
       if (/(?:cafonline\.com|efa\.eg|who\.int|un\.org|europa\.eu|bbc\.com|reuters\.com|apnews\.com)$/.test(host)) score += 3;
       return score;
     };
-    const candidates = [...sourceLinks]
-      .sort((a,b) => rankSource(b) - rankSource(a))
-      .filter((item,index,array) => array.findIndex(other => other.domain === item.domain) === index)
-      .slice(0, 6);
+    const candidates = args.official_only === true
+      ? selectTaxSourceCandidates(sourceLinks, query, 6)
+      : [...sourceLinks]
+          .sort((a,b) => rankSource(b) - rankSource(a))
+          .filter((item,index,array) => array.findIndex(other => other.domain === item.domain) === index)
+          .slice(0, 6);
     let reviewedPages = 0;
     const reviewedSourceLinks = [];
     const reviewedSections = [];
