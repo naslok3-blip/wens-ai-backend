@@ -115,10 +115,14 @@ h1 { font-size: clamp(25px, 5vw, 38px); line-height: 1.35; margin: 0 0 8px; }
 .bubble p { margin: 7px 0 0; }
 .source-list {
   border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px;
-  display: grid; gap: 7px;
 }
-.source-title { font-size: 11px; color: #b8c8e5; font-weight: 800; }
-.source-list a { color: #9dccff; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.source-title {
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+  color: #b8c8e5; font-size: 11px; font-weight: 800; list-style-position: inside;
+}
+.source-title::marker { color: var(--accent); }
+.source-items { display: grid; gap: 7px; padding-top: 10px; }
+.source-list a { color: #9dccff; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .source-list small { display: block; color: var(--muted); font-size: 10px; direction: ltr; text-align: right; }
 .status { min-height: 22px; padding: 0 17px; color: var(--muted); font-size: 12px; }
 .status.error { color: #ffb4b4; }
