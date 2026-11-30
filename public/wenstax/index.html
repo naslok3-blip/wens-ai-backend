@@ -46,6 +46,76 @@
         <button type="button" data-prompt="ماذا يحدث إذا تجاوز حجم أعمال المشروع 20 مليون جنيه خلال مدة الاستفادة؟">تجاوز حد الأعمال</button>
       </div>
 
+      <section class="guided-case" aria-labelledby="guidedCaseTitle">
+        <div class="guided-case-heading">
+          <div>
+            <p class="eyebrow">مسار إرشادي</p>
+            <h2 id="guidedCaseTitle">ابدأ تشخيص مشروعك</h2>
+            <p>جاوب بمعلومات عامة فقط. ونس هتراجع الشروط والاستثناءات والمصادر الرسمية، من غير ما تصدر قرار قبول.</p>
+          </div>
+          <span class="guided-case-mark" aria-hidden="true">✓</span>
+        </div>
+        <form id="taxCaseForm" class="guided-case-form">
+          <label>طبيعة النشاط
+            <select id="caseActivity" required>
+              <option value="">اختر طبيعة النشاط</option>
+              <option>تجاري</option>
+              <option>صناعي</option>
+              <option>خدمي</option>
+              <option>مهني أو استشاري</option>
+              <option>نشاط آخر أو أكثر من نشاط</option>
+            </select>
+          </label>
+          <label>الشكل القانوني
+            <select id="caseLegalForm" required>
+              <option value="">اختر الشكل القانوني</option>
+              <option>منشأة فردية</option>
+              <option>شركة</option>
+              <option>شخص طبيعي يمارس نشاطًا</option>
+              <option>غير متأكد</option>
+            </select>
+          </label>
+          <label>حجم الأعمال السنوي مقارنة بحد النظام المبسط
+            <select id="caseTurnover" required>
+              <option value="">اختر نطاقًا عامًا</option>
+              <option>أقل من الحد المقرر للنظام</option>
+              <option>يساوي الحد أو يتجاوزه</option>
+              <option>لا أعرف الحد أو حجم الأعمال بدقة</option>
+            </select>
+          </label>
+          <label>حالة التسجيل الضريبي
+            <select id="caseRegistration" required>
+              <option value="">اختر الحالة</option>
+              <option>مسجل ضريبيًا</option>
+              <option>لم أسجل بعد</option>
+              <option>غير متأكد</option>
+            </select>
+          </label>
+          <label>هل يتضمن النشاط استشارات مهنية؟
+            <select id="caseConsulting" required>
+              <option value="">اختر الإجابة</option>
+              <option>نعم</option>
+              <option>لا</option>
+              <option>لا ينطبق أو غير متأكد</option>
+            </select>
+          </label>
+          <label>ما الذي تريد معرفته؟
+            <select id="caseGoal" required>
+              <option value="">اختر المطلوب</option>
+              <option>هل قد ينطبق عليّ النظام المبسط؟</option>
+              <option>شروط الانضمام والاستثناءات</option>
+              <option>خطوات التسجيل والمستندات</option>
+              <option>النماذج والسجلات والدفاتر</option>
+              <option>الالتزامات والفواتير والإقرارات</option>
+            </select>
+          </label>
+          <div class="guided-case-actions">
+            <button class="send-button" type="submit">ابدأ التقييم بالمصادر الرسمية</button>
+            <span>لا تكتب أسماء أو أرقام تعريف أو بيانات عملاء.</span>
+          </div>
+        </form>
+      </section>
+
       <div id="messages" class="messages" aria-live="polite" aria-label="المحادثة">
         <article class="message assistant">
           <div class="bubble">
