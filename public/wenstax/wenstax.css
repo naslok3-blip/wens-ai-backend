@@ -181,3 +181,33 @@ h1 { font-size: clamp(25px, 5vw, 38px); line-height: 1.35; margin: 0 0 8px; }
 .assistant-content li { margin: 3px 0; padding-inline-start: 2px; }
 .assistant-content code { padding: 1px 5px; border-radius: 5px; background: #0d172a; color: #d6c7ff; direction: ltr; unicode-bidi: isolate; }
 .assistant-content hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+
+
+/* Guided tax case journey — evidence-first, mobile-first form. */
+.guided-case{
+  margin:15px clamp(10px,2vw,18px) 4px;
+  padding:16px;
+  border:1px solid rgba(160,190,244,.16);
+  border-radius:18px;
+  background:linear-gradient(145deg,rgba(137,185,255,.075),rgba(212,164,255,.045));
+}
+.guided-case-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+.guided-case-heading .eyebrow{margin-bottom:4px}
+.guided-case-heading h2{margin:0 0 5px;font-size:18px;line-height:1.5}
+.guided-case-heading p:not(.eyebrow){margin:0;color:var(--muted);font-size:11px;line-height:1.8}
+.guided-case-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid rgba(135,207,181,.32);border-radius:11px;color:#a9e3c9;background:rgba(135,207,181,.08);font-weight:900}
+.guided-case-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.guided-case-form label{display:grid;gap:6px;min-width:0;color:#dbe5fa;font-size:11px;font-weight:700}
+.guided-case-form select{width:100%;min-height:42px;padding:9px 10px;border:1px solid rgba(174,197,242,.18);border-radius:10px;background:#0e172a;color:var(--text);font:inherit;font-weight:400;outline:none}
+.guided-case-form select:focus-visible{border-color:var(--accent);box-shadow:0 0 0 3px rgba(137,185,255,.12)}
+.guided-case-form select option{background:#121c32;color:var(--text)}
+.guided-case-actions{grid-column:1/-1;display:flex;align-items:center;gap:11px;flex-wrap:wrap;padding-top:4px}
+.guided-case-actions .send-button{min-height:42px}
+.guided-case-actions span{color:var(--muted);font-size:10px;line-height:1.6}
+@media(max-width:600px){
+  .guided-case{margin:11px 8px 3px;padding:13px}
+  .guided-case-form{grid-template-columns:1fr}
+  .guided-case-heading h2{font-size:16px}
+  .guided-case-actions{align-items:flex-start;flex-direction:column}
+  .guided-case-actions .send-button{width:100%}
+}
