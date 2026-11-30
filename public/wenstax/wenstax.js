@@ -411,6 +411,31 @@
     });
   });
 
+  $("taxCaseForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const fields = [
+      ["طبيعة النشاط", $("caseActivity").value],
+      ["الشكل القانوني", $("caseLegalForm").value],
+      ["حجم الأعمال السنوي", $("caseTurnover").value],
+      ["حالة التسجيل الضريبي", $("caseRegistration").value],
+      ["نشاط استشارات مهنية", $("caseConsulting").value],
+      ["المطلوب", $("caseGoal").value]
+    ];
+    if (fields.some(([, value]) => !String(value || "").trim())) {
+      setStatus("كمّل الاختيارات العامة الأول علشان أجهز التشخيص.", true);
+      return;
+    }
+    const summary = fields.map(([label, value]) => "- " + label + ": " + value).join("\\n");
+    input.value = [
+      "اعمل لي تقييمًا إرشاديًا مبدئيًا لموقفي الضريبي، وليس قرار قبول أو فتوى. استخدم البيانات العامة التالية فقط:",
+      summary,
+      "",
+      "راجع المصادر الحكومية الرسمية السارية، وحدد ما ثبت وما لم يثبت، والشروط والاستثناءات والخطوات والمستندات والنماذج والالتزامات ذات الصلة. اذكر رقم القانون أو القرار ورقم المادة وتاريخ السريان فقط إذا ظهرت في النص الرسمي. لا تفترض انطباق النظام ولا تخمن أي شرط. لو في معلومة أساسية ناقصة، اسألني سؤالًا واحدًا عامًا دون طلب بيانات تعريف شخصية."
+    ].join("\\n");
+    form.requestSubmit();
+    $("messages").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+
   $("newChatButton").addEventListener("click", async () => {
     conversationId = "";
     sessionStorage.removeItem("wenstax-conversation");
