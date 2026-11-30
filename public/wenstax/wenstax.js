@@ -98,7 +98,12 @@
         link.rel = "noopener noreferrer";
         link.textContent = source.title;
         const domain = document.createElement("small");
-        domain.textContent = new URL(source.url).hostname;
+        const metadata = [
+          source.publishedAt ? "نشر: " + String(source.publishedAt) : "",
+          source.modifiedAt ? "تحديث: " + String(source.modifiedAt) : "",
+          new URL(source.url).hostname
+        ].filter(Boolean);
+        domain.textContent = metadata.join(" · ");
         list.append(link, domain);
       }
       bubble.append(list);
