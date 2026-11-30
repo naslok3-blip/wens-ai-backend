@@ -38,6 +38,7 @@ jobs:
           cmp app.js public/app.js
           cmp style.css public/style.css
           cmp manifest.json public/manifest.json
+          cmp sw.js public/sw.js
           cmp admin.html public/admin.html
           cmp admin.js public/admin.js
           cmp admin.css public/admin.css
