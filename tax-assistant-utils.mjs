@@ -7,8 +7,10 @@ export const OFFICIAL_TAX_SOURCE_DOMAINS = Object.freeze([
 export function isOfficialTaxSourceUrl(value) {
   try {
     const url = new URL(String(value || ""));
-    if (url.protocol !== "https:") return false;
-    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) {
+      return false;
+    }
+    const host = url.hostname.toLowerCase().replace(/\.$/, "").replace(/^www\./, "");
     return OFFICIAL_TAX_SOURCE_DOMAINS.some(domain =>
       host === domain || host.endsWith("." + domain)
     );
@@ -30,9 +32,16 @@ export function hasSufficientTaxEvidence(result) {
   const sources = Array.isArray(result?.sources) ? result.sources : [];
   const official = sources.filter(item => isOfficialTaxSourceUrl(item?.url));
   const readableText = String(result?.results || "").trim();
+  const reviewedPages = Number(result?.reviewedPages || 0);
+  const containsReviewedPageText =
+    readableText.includes("مراجعة مباشرة لصفحة المصدر:") &&
+    readableText.includes("محتوى الصفحة المستخرج:");
   return !result?.error &&
-    official.length >= 1 &&
-    Number(result?.reviewedPages || 0) >= 1 &&
+    sources.length > 0 &&
+    official.length === sources.length &&
+    reviewedPages >= 1 &&
+    reviewedPages === official.length &&
+    containsReviewedPageText &&
     readableText.length >= 180;
 }
 
