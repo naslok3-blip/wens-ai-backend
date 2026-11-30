@@ -64,6 +64,8 @@ test("tax prompt contains non-binding, privacy, and structured-answer safeguards
   assert.match(prompt, /قرار وزير المالية رقم 420 لسنة 2025/);
   assert.match(prompt, /تعديلاته الأحدث/);
   assert.match(prompt, /الشريحة التفصيلية تحتاج تأكيدًا/);
+  assert.match(prompt, /تقييمًا أوليًا مشروطًا/);
+  assert.match(prompt, /لا تطلبي أسماء العملاء/);
 });
 
 test("simplified-regime query expands to the actual law, conditions, forms, and records", () => {
