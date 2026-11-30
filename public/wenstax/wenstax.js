@@ -31,7 +31,11 @@
     });
     let data = {};
     try { data = await response.json(); } catch {}
-    if (!response.ok) throw new Error(data.error || "حصل خطأ في الاتصال بالخادم.");
+    if (!response.ok) {
+      const error = new Error(data.error || "حصل خطأ في الاتصال بالخادم.");
+      error.status = response.status;
+      throw error;
+    }
     return data;
   }
 
@@ -55,7 +59,7 @@
     messages.scrollTop = messages.scrollHeight;
   }
 
-  function addMessage(text, who = "assistant", sources = []) {
+  function addMessage(text, who = "assistant", sources = [], attachmentNames = []) {
     const row = document.createElement("article");
     row.className = "message " + who;
     const bubble = document.createElement("div");
@@ -63,6 +67,18 @@
     const body = document.createElement("div");
     body.textContent = String(text || "");
     bubble.append(body);
+
+    if (who === "user" && Array.isArray(attachmentNames) && attachmentNames.length) {
+      const fileList = document.createElement("div");
+      fileList.className = "attachment-tray";
+      for (const name of attachmentNames.slice(0, 4)) {
+        const chip = document.createElement("span");
+        chip.className = "attachment-chip";
+        chip.textContent = String(name || "مرفق");
+        fileList.append(chip);
+      }
+      bubble.append(fileList);
+    }
 
     const validSources = Array.isArray(sources) ? sources.filter(item =>
       isOfficialUrl(item?.url) && String(item?.title || "").trim()
@@ -175,8 +191,30 @@
     renderTray();
   }
 
-  async function ensureConversation() {
-    if (conversationId) return conversationId;
+  async function ensureConversation(restoreHistory = false) {
+    if (conversationId) {
+      if (!restoreHistory) return conversationId;
+      try {
+        const history = await api(
+          "/api/conversations/" + encodeURIComponent(conversationId) + "/messages",
+          undefined,
+          "GET"
+        );
+        const rows = Array.isArray(history.messages) ? history.messages : [];
+        if (rows.length) {
+          messages.replaceChildren();
+          for (const item of rows) {
+            if (!["user", "assistant"].includes(item.role)) continue;
+            addMessage(item.content, item.role);
+          }
+        }
+        return conversationId;
+      } catch (error) {
+        if (error.status !== 404) throw error;
+        conversationId = "";
+        sessionStorage.removeItem("wenstax-conversation");
+      }
+    }
     const data = await api("/api/conversations", { title: "ونس للتيسيرات الضريبية" });
     conversationId = data.conversation.id;
     sessionStorage.setItem("wenstax-conversation", conversationId);
@@ -184,17 +222,34 @@
   }
 
   async function boot() {
+    let data;
     try {
-      const data = await api("/api/auth/me", undefined, "GET");
-      const user = data.user;
-      if (!user || user.id === "guest") throw new Error("LOGIN_REQUIRED");
-      loginGate.hidden = true;
-      app.hidden = false;
-      $("userLabel").textContent = "الحساب: " + String(user.name || user.email || "مستخدم ونس");
-      await ensureConversation();
-    } catch {
+      data = await api("/api/auth/me", undefined, "GET");
+    } catch (error) {
+      app.hidden = true;
+      loginGate.hidden = error.status === 401;
+      if (error.status !== 401) {
+        loginGate.hidden = true;
+        app.hidden = false;
+        setStatus(error.message, true);
+      }
+      return;
+    }
+
+    const user = data.user;
+    if (!user || user.id === "guest") {
       app.hidden = true;
       loginGate.hidden = false;
+      return;
+    }
+
+    loginGate.hidden = true;
+    app.hidden = false;
+    $("userLabel").textContent = "الحساب: " + String(user.name || user.email || "مستخدم ونس");
+    try {
+      await ensureConversation(true);
+    } catch (error) {
+      setStatus(error.message || "تعذّر تحميل المحادثة.", true);
     }
   }
 
@@ -217,10 +272,11 @@
     }
 
     const attachments = pendingAttachments.slice();
+    const originalMessage = message;
     const prompt = message || (attachments.some(item => item.kind === "image")
       ? "افحص الصورة المرفقة، واشرح ما يظهر فيها، ثم تحقق من أي قانون أو إجراء ضريبي مذكور من مصدر حكومي رسمي."
       : "اقرأ المرفق واشرح ما يتعلق بالتيسيرات الضريبية، وتحقق من أي معلومة قانونية من مصدر حكومي رسمي.");
-    addMessage(prompt, "user");
+    addMessage(prompt, "user", [], attachments.map(item => item.name));
     input.value = "";
     pendingAttachments = [];
     renderTray();
@@ -229,13 +285,24 @@
     const pending = addMessage("جاري مراجعة المصادر الحكومية الرسمية…", "assistant");
     try {
       await ensureConversation();
-      const data = await api("/api/chat", {
+      const requestBody = {
         message: prompt,
         attachments,
         deepThink: false,
         taxAssistantMode: true,
         conversationId
-      });
+      };
+      let data;
+      try {
+        data = await api("/api/chat", requestBody);
+      } catch (error) {
+        if (error.status !== 404 || !/المحادثة/.test(error.message)) throw error;
+        conversationId = "";
+        sessionStorage.removeItem("wenstax-conversation");
+        await ensureConversation();
+        requestBody.conversationId = conversationId;
+        data = await api("/api/chat", requestBody);
+      }
       pending.remove();
       addMessage(data.reply || "لم يصل رد من الخدمة.", "assistant", data.sources || []);
       const statusLine = (data.activity || []).find(item => item.label === "البحث في المواقع الخارجية");
@@ -244,6 +311,9 @@
         : "لم يتوفر دليل رسمي كافٍ لهذه الإجابة.");
     } catch (error) {
       pending.remove();
+      input.value = originalMessage;
+      pendingAttachments = attachments;
+      renderTray();
       addMessage("تعذّر إكمال الطلب: " + error.message, "assistant");
       setStatus(error.message, true);
     } finally {
@@ -262,6 +332,8 @@
   $("newChatButton").addEventListener("click", async () => {
     conversationId = "";
     sessionStorage.removeItem("wenstax-conversation");
+    pendingAttachments = [];
+    renderTray();
     messages.replaceChildren();
     addMessage("ابدأ سؤالك الجديد عن التيسيرات أو الإجراءات الضريبية. هعتمد على المصادر الحكومية الرسمية فقط.");
     try { await ensureConversation(); setStatus("بدأت محادثة جديدة."); }
