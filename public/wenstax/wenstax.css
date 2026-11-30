@@ -164,3 +164,20 @@ h1 { font-size: clamp(25px, 5vw, 38px); line-height: 1.35; margin: 0 0 8px; }
   .composer { margin-inline: 8px; gap: 6px; }
   .send-button { padding-inline: 12px; }
 }
+
+
+/* Safe, readable formatting for WensTax answers (built with DOM text nodes). */
+.assistant-content { min-width: 0; overflow-wrap: anywhere; }
+.assistant-content p { margin: 0 0 9px; }
+.assistant-content p:last-child { margin-bottom: 0; }
+.assistant-content h1,
+.assistant-content h2,
+.assistant-content h3 { margin: 12px 0 7px; color: var(--text); line-height: 1.5; }
+.assistant-content h1 { font-size: 1.18em; }
+.assistant-content h2 { font-size: 1.1em; }
+.assistant-content h3 { font-size: 1.04em; }
+.assistant-content ul,
+.assistant-content ol { margin: 7px 0 10px; padding-inline-start: 23px; }
+.assistant-content li { margin: 3px 0; padding-inline-start: 2px; }
+.assistant-content code { padding: 1px 5px; border-radius: 5px; background: #0d172a; color: #d6c7ff; direction: ltr; unicode-bidi: isolate; }
+.assistant-content hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
