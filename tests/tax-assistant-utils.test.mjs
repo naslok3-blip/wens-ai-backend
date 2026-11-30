@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   isOfficialTaxSourceUrl,
   isTaxRelatedQuestion,
@@ -23,6 +24,22 @@ test("official tax source validation rejects lookalikes and unsafe URL forms", (
   assert.equal(isOfficialTaxSourceUrl("https://eta.gov.eg:8443/"), false);
   assert.equal(isOfficialTaxSourceUrl("https://user@eta.gov.eg/"), false);
   assert.equal(isOfficialTaxSourceUrl("javascript:alert(1)"), false);
+});
+
+test("WensTax UI exposes a guided non-sensitive assessment and official source panel", () => {
+  const html = readFileSync(new URL("../public/wenstax/index.html", import.meta.url), "utf8");
+  const client = readFileSync(new URL("../public/wenstax/wenstax.js", import.meta.url), "utf8");
+  assert.match(html, /id="taxCaseForm"/);
+  assert.match(html, /id="caseActivity"/);
+  assert.match(html, /id="caseLegalForm"/);
+  assert.match(html, /id="caseTurnover"/);
+  assert.match(html, /id="caseRegistration"/);
+  assert.match(html, /id="caseConsulting"/);
+  assert.match(html, /ابدأ التقييم بالمصادر الرسمية/);
+  assert.match(client, /taxAssistantMode:\\s*true/);
+  assert.match(client, /form\\.requestSubmit\\(\\)/);
+  assert.match(client, /عرض المصادر الحكومية الرسمية/);
+  assert.match(client, /const seenSources = new Set\\(\\)/);
 });
 
 test("tax-only scope accepts Egyptian tax questions and rejects unrelated chat", () => {
