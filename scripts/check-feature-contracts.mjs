@@ -98,6 +98,10 @@ const checks = [
   [worker, "create_web_project", "AI web app and game creation tool"],
   [worker, '"@cf/zai-org/glm-4.7-flash"', "fast dedicated project-generation model"],
   [worker, "projectCreationIntent", "deterministic app and game generation dispatch"],
+  [worker, "App/game creation takes precedence over image generation", "software creation requests are not misrouted to image-only generation"],
+  [worker, "real, runnable software prototype", "project generator must produce executable software rather than a visual mockup"],
+  [worker, "Every visible button must do something meaningful", "generated application controls must have working behavior"],
+  [worker, "مش APK ولا مشروع Full-Stack متعدد الملفات", "chat response accurately discloses current single-file web prototype limitation"],
   [worker, "quota_or_billing", "project generation quota diagnostics"],
   [worker, "inference_timeout", "project inference timeout diagnostics"],
 
