@@ -1246,6 +1246,7 @@ function pendingActivityLabel(message, attachments = []) {
 function addPendingActivityMessage(message, attachments = []) {
   const row = document.createElement("div");
   row.className = "message assistant activity-message";
+  row.setAttribute("aria-live", "polite");
   const avatar = document.createElement("img");
   avatar.className = "mini-avatar";
   avatar.src = appSettings.avatarDataUrl || "/avatar.jpg?v=real-jpg-20261105";
@@ -1257,14 +1258,45 @@ function addPendingActivityMessage(message, attachments = []) {
   const spinner = document.createElement("span");
   spinner.className = "activity-spinner";
   spinner.setAttribute("aria-hidden", "true");
+  const content = document.createElement("div");
+  content.className = "activity-content";
   const label = document.createElement("span");
   label.className = "activity-label";
   label.textContent = pendingActivityLabel(message, attachments);
-  bubble.append(spinner, label);
+  const progress = document.createElement("span");
+  progress.className = "activity-progress";
+  progress.setAttribute("role", "progressbar");
+  progress.setAttribute("aria-label", "الطلب قيد المعالجة");
+  const meta = document.createElement("span");
+  meta.className = "activity-meta";
+  meta.textContent = "جاري الاتصال بالخادم…";
+  const elapsed = document.createElement("time");
+  elapsed.className = "activity-elapsed";
+  elapsed.dateTime = "PT0S";
+  elapsed.textContent = "00:00";
+  content.append(label, progress, meta);
+  bubble.append(spinner, content, elapsed);
   row.append(avatar, bubble);
   $("messages").appendChild(row);
   $("messages").scrollTop = $("messages").scrollHeight;
+  const startedAt = Date.now();
+  row._wensProgressTimer = setInterval(() => {
+    if (!row.isConnected) {
+      clearInterval(row._wensProgressTimer);
+      return;
+    }
+    const seconds = Math.floor((Date.now() - startedAt) / 1000);
+    elapsed.textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+    elapsed.dateTime = "PT" + seconds + "S";
+    if (seconds >= 8) meta.textContent = "الخادم ما زال يعالج طلبك؛ لم تصل النتيجة النهائية بعد.";
+    if (seconds >= 30) meta.textContent = "العملية مستمرة. هنظهر نتيجة التنفيذ الفعلية فور وصولها.";
+  }, 1000);
   return row;
+}
+function finishPendingActivityMessage(row) {
+  if (!row) return;
+  if (row._wensProgressTimer) clearInterval(row._wensProgressTimer);
+  row.remove();
 }
 function setAttachmentStatus(message, error = false) {
   $("attachmentStatus").textContent = message || "";
@@ -1527,7 +1559,7 @@ $("chatForm").addEventListener("submit", async event => {
       message: text, attachments: payload, deepThink, conversationId: currentConversationId
     });
     if (data.conversationId) currentConversationId = data.conversationId;
-    progressRow.remove();
+    finishPendingActivityMessage(progressRow);
     const assistantRow = addMessage(
       data.reply, "assistant", data.steps || [], [],
       data.generatedImages || [], data.generatedProjects || [],
@@ -1537,7 +1569,7 @@ $("chatForm").addEventListener("submit", async event => {
     loadConversations({ selectLatest: false }).catch(error => setVoiceStatus("تعذّر تحديث قائمة المحادثات: " + error.message));
     if (appSettings.autoSpeak) assistantRow.querySelector(".voice-replay-btn")?.click();
   } catch (error) {
-    progressRow.remove();
+    finishPendingActivityMessage(progressRow);
     addMessage("معلش، مش قادرة أكمل دلوقتي. " + error.message);
   } finally {
     setBusy(false);
