@@ -548,7 +548,7 @@ body:has(#appRoot:not([hidden])) footer { display:none; }
 #appRoot .source-trace li{color:#334155}
 
 
-/* Compact mobile chat: keep the conversation switcher, remove the bulky title/actions row and execution log card. */
+/* Compact mobile chat while keeping Wens search and execution details visible in the conversation. */
 @media(max-width:600px){
   #appRoot .section-head{min-height:0;margin:0;padding:0;gap:0}
   #appRoot .section-head .chat-title-wrap>div,
@@ -557,4 +557,16 @@ body:has(#appRoot:not([hidden])) footer { display:none; }
   #appRoot .section-head .sidebar-toggle-btn{width:34px;height:32px;padding:0}
 }
 #appRoot .research-trace,
-#appRoot .execution-trace:not(.source-trace){display:none!important}
+#appRoot .execution-trace:not(.source-trace){display:block}
+
+
+/* Live, honest request status while the server is processing a chat turn. */
+#appRoot .activity-bubble{align-items:center;gap:10px;max-width:min(92%,560px);width:max-content}
+#appRoot .activity-content{display:grid;gap:5px;min-width:0;flex:1}
+#appRoot .activity-label{font-weight:650;color:var(--text)}
+#appRoot .activity-progress{display:block;position:relative;width:100%;height:3px;overflow:hidden;border-radius:99px;background:#ffffff20}
+#appRoot .activity-progress:after{content:"";position:absolute;inset:0 auto 0 0;width:38%;border-radius:inherit;background:linear-gradient(90deg,var(--purple),var(--pink));animation:wens-progress-slide 1.5s ease-in-out infinite}
+#appRoot .activity-meta{font-size:11px;line-height:1.5;color:var(--muted)}
+#appRoot .activity-elapsed{align-self:flex-start;flex:0 0 auto;font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted);direction:ltr}
+@keyframes wens-progress-slide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+@media(prefers-reduced-motion:reduce){#appRoot .activity-progress:after{animation:none;width:100%;opacity:.65}}
