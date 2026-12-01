@@ -548,7 +548,7 @@ body:has(#appRoot:not([hidden])) footer { display:none; }
 #appRoot .source-trace li{color:#334155}
 
 
-/* Compact mobile chat: keep the conversation switcher, remove the bulky title/actions row and execution log card. */
+/* Compact mobile chat while keeping Wens search and execution details visible in the conversation. */
 @media(max-width:600px){
   #appRoot .section-head{min-height:0;margin:0;padding:0;gap:0}
   #appRoot .section-head .chat-title-wrap>div,
@@ -557,4 +557,4 @@ body:has(#appRoot:not([hidden])) footer { display:none; }
   #appRoot .section-head .sidebar-toggle-btn{width:34px;height:32px;padding:0}
 }
 #appRoot .research-trace,
-#appRoot .execution-trace:not(.source-trace){display:none!important}
+#appRoot .execution-trace:not(.source-trace){display:block}
