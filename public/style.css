@@ -548,8 +548,6 @@ body:has(#appRoot:not([hidden])) footer { display:none; }
 #appRoot .source-trace li{color:#334155}
 
 
-
-
 /* Compact mobile chat: keep the conversation switcher, remove the bulky title/actions row and execution log card. */
 @media(max-width:600px){
   #appRoot .section-head{min-height:0;margin:0;padding:0;gap:0}
