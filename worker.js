@@ -1521,13 +1521,56 @@ let generatedProjectsSchemaReady;
 async function ensureGeneratedProjects(db) {
   if (!generatedProjectsSchemaReady) {
     generatedProjectsSchemaReady = (async () => {
-      await db.prepare("CREATE TABLE IF NOT EXISTS generated_projects (id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('app','game')), description TEXT NOT NULL DEFAULT '', html TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+      await db.prepare("CREATE TABLE IF NOT EXISTS generated_projects (id TEXT PRIMARY KEY NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, kind TEXT NOT NULL CHECK (kind IN ('app','game')), description TEXT NOT NULL DEFAULT '', html TEXT NOT NULL, files_json TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL)").run();
+      try { await db.prepare("ALTER TABLE generated_projects ADD COLUMN files_json TEXT NOT NULL DEFAULT '{}'").run(); } catch (error) {
+        if (!/duplicate column|already exists/i.test(String(error?.message || error))) throw error;
+      }
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_generated_projects_user_created ON generated_projects(user_id, created_at DESC)").run();
       await db.prepare("CREATE TABLE IF NOT EXISTS generated_project_revisions (id TEXT PRIMARY KEY NOT NULL, project_id TEXT NOT NULL REFERENCES generated_projects(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, html TEXT NOT NULL, edit_request TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)").run();
       await db.prepare("CREATE INDEX IF NOT EXISTS idx_project_revisions_owner_time ON generated_project_revisions(project_id, user_id, created_at DESC)").run();
     })().catch(error => { generatedProjectsSchemaReady = null; throw error; });
   }
   await generatedProjectsSchemaReady;
+}
+
+function wensZipCrc32(bytes) {
+  let crc=0xffffffff;
+  for(const byte of bytes){crc^=byte;for(let bit=0;bit<8;bit++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}
+  return (crc^0xffffffff)>>>0;
+}
+function createWensZip(files) {
+  const enc=new TextEncoder(), local=[], central=[]; let offset=0;
+  const u16=(v,p,n)=>v.setUint16(p,n,true), u32=(v,p,n)=>v.setUint32(p,n,true);
+  for(const [path,content] of Object.entries(files)){
+    const name=enc.encode(path), data=enc.encode(String(content)), crc=wensZipCrc32(data);
+    const h=new Uint8Array(30+name.length), hv=new DataView(h.buffer);
+    u32(hv,0,0x04034b50);u16(hv,4,20);u16(hv,6,0x0800);u16(hv,8,0);u32(hv,14,crc);u32(hv,18,data.length);u32(hv,22,data.length);u16(hv,26,name.length);h.set(name,30);
+    local.push(h,data);
+    const e=new Uint8Array(46+name.length), ev=new DataView(e.buffer);
+    u32(ev,0,0x02014b50);u16(ev,4,20);u16(ev,6,20);u16(ev,8,0x0800);u32(ev,16,crc);u32(ev,20,data.length);u32(ev,24,data.length);u16(ev,28,name.length);u32(ev,42,offset);e.set(name,46);central.push(e);offset+=h.length+data.length;
+  }
+  const centralSize=central.reduce((n,x)=>n+x.length,0), end=new Uint8Array(22), ev=new DataView(end.buffer), count=central.length;
+  u32(ev,0,0x06054b50);u16(ev,8,count);u16(ev,10,count);u32(ev,12,centralSize);u32(ev,16,offset);
+  return new Blob([...local,...central,end],{type:"application/zip"});
+}
+function normalizeProjectFiles(output) {
+  let raw=String(output||"").trim(), fence=String.fromCharCode(96).repeat(3);
+  if(raw.startsWith(fence))raw=raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}\s*$/,"");
+  const a=raw.indexOf("{"),b=raw.lastIndexOf("}");
+  if(a<0||b<=a)return {error:"لم يرجع المولد ملفات مشروع بصيغة صحيحة."};
+  let parsed;try{parsed=JSON.parse(raw.slice(a,b+1));}catch{return {error:"تعذر قراءة ملفات المشروع الناتجة."};}
+  const input=parsed?.files;if(!input||typeof input!=="object"||Array.isArray(input))return {error:"ملفات المشروع غير موجودة في الناتج."};
+  const files={};
+  for(const [path,value] of Object.entries(input)){
+    const safe=String(path).replace(/\\/g,"/");
+    if(!safe||safe.startsWith("/")||safe.split("/").some(x=>!x||x==="."||x==="..")||safe.length>140||!/^[a-zA-Z0-9_./-]+$/.test(safe)||safe.split("/").length>5||typeof value!=="string")return {error:"المشروع يحتوي مسار ملف غير آمن."};
+    files[safe]=value;if(Object.keys(files).length>18)return {error:"المشروع يحتوي ملفات أكثر من الحد المسموح."};
+  }
+  const html=files["index.html"], values=Object.values(files);
+  if(!html||!/<html(?:\s|>)/i.test(html)||!/<\/html>/i.test(html))return {error:"ملف index.html غير مكتمل."};
+  if(values.some(x=>x.length>60000)||values.reduce((n,x)=>n+x.length,0)>180000)return {error:"حجم المشروع أكبر من الحد المسموح."};
+  if(values.some(x=>/<iframe\b|<object\b|<embed\b|<script\b[^>]*\bsrc\s*=|https?:\/\//i.test(x)))return {error:"المشروع يحتوي تضمينًا أو اتصالًا خارجيًا غير مسموح في المعاينة."};
+  return {files,html};
 }
 async function createWebProject(env, user, args, options = {}) {
   if (!env.DB || !user) return { error: "سجّل الدخول أولًا لحفظ التطبيقات والألعاب في حسابك." };
@@ -1541,24 +1584,21 @@ async function createWebProject(env, user, args, options = {}) {
   // Prefer the low-latency multilingual model for code generation; do not inherit a reasoning-heavy chat model.
   const model = env.WENS_PROJECT_MODEL || env.WENS_AGENT_MODEL || "@cf/zai-org/glm-4.7-flash";
   const system = [
-    "You are a senior product engineer building a real, runnable software prototype, not an image, illustration, screenshot, wireframe, or visual-only mockup.",
-    "Return exactly one complete standalone HTML5 application document because this runtime currently packages web prototypes as a single HTML file.",
-    "The primary deliverable is executable HTML, CSS, and JavaScript. Never answer with an image prompt or a description instead of working code.",
-    "Implement the requested user flows end to end inside the app: real navigation, functional controls, form validation, state changes, useful empty/error/success states, and realistic sample data where backend services are not configured.",
-    "Use inline CSS and vanilla JavaScript. Use a polished responsive mobile-first layout, touch-friendly controls, semantic markup, and accessible labels.",
-    "Do not pretend to connect to a backend, payment provider, authentication service, or external API. If a server feature is requested but unavailable in this single-file runtime, provide a clearly labelled working local demo and keep the integration boundary explicit.",
-    "Do not use external libraries, CDNs, fonts, remote images, fetch/network requests, WebSockets, cookies, local/session storage, service workers, iframes, eval, dynamic imports, payment, real login, analytics, or trackers.",
-    "For games include real rules, score or attempts, clear win/loss feedback and a restart button.",
-    "For apps include working navigation, inputs, validation, interactive data views, and useful local interactions. Every visible button must do something meaningful.",
-    "For Arabic requests use RTL, Arabic labels and natural Egyptian-friendly language.",
-    "Do not include a generated picture as the app deliverable. Images may only be optional decoration when they do not replace functionality.",
-    "Keep code concise but complete. Do not add explanations, Markdown fences, or text before/after the HTML. Finish with </html>."
-  ].join("\n");
+    "You are a senior software engineer. Generate a real multi-file runnable web application, never an image, screenshot, wireframe, or visual-only mockup.",
+    "Return ONLY one JSON object shaped as {\\\"files\\\":{\\\"index.html\\\":\\\"...\\\",\\\"styles.css\\\":\\\"...\\\",\\\"app.js\\\":\\\"...\\\"}}. Escape newlines and quotes correctly. No Markdown fences.",
+    "Create a maintainable project with separate index.html, styles.css, and app.js. Add other source files only when useful, up to 18 files total.",
+    "The app must work on a static web host: use relative local paths, implement navigation, form validation, state changes, functional buttons, and clear success/error states.",
+    "Do not use remote libraries, CDNs, remote fonts or images, network requests, WebSockets, iframes, eval, dynamic imports, cookies, trackers, analytics, or payment processing.",
+    "Do not fake server functionality. For backend features, include README.md with the API contract and a clearly labelled local demo where appropriate.",
+    "For Arabic requests use RTL, Arabic labels and natural Egyptian-friendly language. Make the UI mobile-first and accessible.",
+    "Every visible control must perform a meaningful action. Images are optional decoration only.",
+    "Include README.md with run instructions. Keep output within the response limit."
+  ].join("\\n");
   try {
     const runOptions = {
       messages: [
         { role: "system", content: system },
-        { role: "user", content: "Type: " + kind + "\nTitle: " + title + "\nRequirements: " + prompt + "\nReturn the full working HTML document only." }
+        { role: "user", content: "Type: " + kind + "\nTitle: " + title + "\nRequirements: " + prompt + "\nReturn a complete multi-file project in the required JSON format." }
       ],
       temperature: 0.1,
       max_tokens: 4200,
@@ -1567,37 +1607,22 @@ async function createWebProject(env, user, args, options = {}) {
     const projectModel = env.OPENAI_API_KEY ? (env.WENS_OPENAI_MODEL || "gpt-6.2-sol") : model;
     const result = await runWensAgentTextModel(env, projectModel, runOptions);
     const message = result?.choices?.[0]?.message || result?.result?.choices?.[0]?.message || result;
-    let source = typeof message?.content === "string"
-      ? message.content.trim()
-      : typeof result?.response === "string" ? result.response.trim() : "";
-    const fence = String.fromCharCode(96).repeat(3);
-    if (source.startsWith(fence)) {
-      source = source.replace(/^\x60{3}(?:html)?\s*/i, "").replace(/\s*\x60{3}\s*$/, "");
-    }
-    const documentStart = source.search(/<!doctype html|<html(?:\s|>)/i);
-    if (documentStart >= 0) source = source.slice(documentStart).trim();
-    if (!/<html(?:\s|>)/i.test(source) || !/<\/html>/i.test(source)) {
-      return {
-        error: "النموذج لم يُكمل ملف HTML صالحًا. قلّل تفاصيل النسخة الأولى أو اطلب شاشة واحدة فقط.",
-        ...(options.diagnostics ? { diagnostic: { category: "incomplete_html", model, outputLength: source.length, finishReason: result?.choices?.[0]?.finish_reason || result?.result?.choices?.[0]?.finish_reason || "unknown" } } : {})
-      };
-    }
-    if (source.length > 90000) return { error: "المشروع الناتج أكبر من الحد المسموح. قلّل عدد الشاشات أو الميزات." };
-    if (/<script\b[^>]*\bsrc\s*=|<iframe\b|<object\b|<embed\b/i.test(source)) {
-      return { error: "المشروع يحتوي موردًا خارجيًا أو إطارًا غير مسموح. أعد الطلب دون مكتبات خارجية." };
-    }
+    const rawOutput = typeof message?.content === "string" ? message.content.trim() : typeof result?.response === "string" ? result.response.trim() : "";
+    const normalized = normalizeProjectFiles(rawOutput);
+    if(normalized.error)return {error:normalized.error,...(options.diagnostics?{diagnostic:{category:"invalid_project_bundle",model,outputLength:rawOutput.length}}:{})};
+    const source=normalized.html, filesJson=JSON.stringify(normalized.files);
     const id = crypto.randomUUID();
     const now = Math.floor(Date.now() / 1000);
     const description = prompt.replace(/\s+/g, " ").slice(0, 500);
     await env.DB.prepare(
-      "INSERT INTO generated_projects (id,user_id,title,kind,description,html,created_at) VALUES (?,?,?,?,?,?,?)"
-    ).bind(id, user.id, title || "مشروع ونس", kind, description, source, now).run();
+      "INSERT INTO generated_projects (id,user_id,title,kind,description,html,files_json,created_at) VALUES (?,?,?,?,?,?,?,?)"
+    ).bind(id, user.id, title || "مشروع ونس", kind, description, source, filesJson, now).run();
     return {
       ok: true,
       project: {
         id, title: title || "مشروع ونس", kind, description, createdAt: now,
         previewPath: "/api/projects/" + id + "/preview",
-        downloadPath: "/api/projects/" + id + "/download"
+        downloadPath: "/api/projects/" + id + "/download", fileCount: Object.keys(normalized.files).length, files: Object.keys(normalized.files)
       }
     };
   } catch (error) {
@@ -1625,11 +1650,15 @@ async function createWebProject(env, user, args, options = {}) {
 async function generatedProjectRoute(request,env,user,projectId,action) {
   if(!env.DB||!user)return json({error:"سجّل الدخول لفتح مشروعك."},401);
   await ensureGeneratedProjects(env.DB);
-  const project=await env.DB.prepare("SELECT html FROM generated_projects WHERE id=? AND user_id=? LIMIT 1").bind(projectId,user.id).first();
+  const project=await env.DB.prepare("SELECT html,files_json FROM generated_projects WHERE id=? AND user_id=? LIMIT 1").bind(projectId,user.id).first();
   if(!project)return json({error:"المشروع غير موجود في حسابك."},404);
-  const headers={"X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Cache-Control":"private, no-store","Permissions-Policy":"camera=(), microphone=(), geolocation=(), payment=()","Content-Type":"text/html; charset=utf-8"};
-  if(action==="download")return new Response(project.html,{status:200,headers:{...headers,"Content-Disposition":'attachment; filename="wens-project-'+projectId.slice(0,8)+'.html"'}});
-  return new Response(project.html,{status:200,headers:{...headers,"Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'self'"}});
+  const headers={"X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer","Cache-Control":"private, no-store","Permissions-Policy":"camera=(), microphone=(), geolocation=(), payment=()"};
+  if(action==="download"){
+    let files={};try{files=JSON.parse(project.files_json||"{}");}catch{}
+    if(!files["index.html"])files={"index.html":project.html,"README.txt":"Legacy single-file Wens project"};
+    return new Response(createWensZip(files),{status:200,headers:{...headers,"Content-Type":"application/zip","Content-Disposition":'attachment; filename="wens-project-'+projectId.slice(0,8)+'.zip"'}});
+  }
+  return new Response(project.html,{status:200,headers:{...headers,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'self'"}});
 }
 
 function normalizeGeneratedProjectHtml(output) {
