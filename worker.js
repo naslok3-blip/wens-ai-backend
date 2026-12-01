@@ -1658,7 +1658,17 @@ async function generatedProjectRoute(request,env,user,projectId,action) {
     if(!files["index.html"])files={"index.html":project.html,"README.txt":"Legacy single-file Wens project"};
     return new Response(createWensZip(files),{status:200,headers:{...headers,"Content-Type":"application/zip","Content-Disposition":'attachment; filename="wens-project-'+projectId.slice(0,8)+'.zip"'}});
   }
-  return new Response(project.html,{status:200,headers:{...headers,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'self'"}});
+  let previewHtml=project.html;
+  try {
+    const files=JSON.parse(project.files_json||"{}");
+    previewHtml=previewHtml.replace(/<link\\b([^>]*?)href=["']([^"']+\\.css)["']([^>]*)>/gi,(tag,before,path,after)=> {
+      const css=files[path.replace(/^\\.\\//,"")]; return typeof css==="string" ? "<style>"+css.replace(/<\\/style/gi,"<\\\\/style")+"</style>" : "";
+    });
+    previewHtml=previewHtml.replace(/<script\\b([^>]*?)src=["']([^"']+\\.js)["']([^>]*)>\\s*<\\/script>/gi,(tag,before,path,after)=> {
+      const js=files[path.replace(/^\\.\\//,"")]; return typeof js==="string" ? "<script>"+js.replace(/<\\/script/gi,"<\\\\/script")+"</script>" : "";
+    });
+  } catch {}
+  return new Response(previewHtml,{status:200,headers:{...headers,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'self'"}});
 }
 
 function normalizeGeneratedProjectHtml(output) {
