@@ -3300,7 +3300,7 @@ async function handleAgent(request, env, user, options = {}) {
     }
     generatedProjects.push(result.project);
     steps.push((kind === "game" ? "إنشاء لعبة متصفح" : "إنشاء تطبيق ويب") + " — تم");
-    const reply = "جهزت لك نسخة ويب قابلة للتشغيل من " + (kind === "game" ? "اللعبة" : "التطبيق") + " وحفظتها في حسابك. تقدر تجربها من المعاينة أو تنزّل ملف HTML. دي حاليًا نسخة ويب بملف واحد، مش APK ولا مشروع Full-Stack متعدد الملفات.";
+    const reply = "جهزت لك مشروع ويب متعدد الملفات قابلًا للتشغيل من " + (kind === "game" ? "اللعبة" : "التطبيق") + " وحفظته في حسابك. تقدر تجرّبه من المعاينة وتنزّل ملفات المصدر كلها في ZIP. ده مشروع ويب؛ مش APK أندرويد أصلي.";
     if (options.persist && env.DB && user) {
       await env.DB.prepare("INSERT INTO messages (id,user_id,conversation_id,role,content,created_at) VALUES (?,?,?,?,?,?)")
         .bind(crypto.randomUUID(), user.id, conversationId, "assistant", reply, Math.floor(Date.now() / 1000)).run();
