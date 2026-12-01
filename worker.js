@@ -1541,14 +1541,18 @@ async function createWebProject(env, user, args, options = {}) {
   // Prefer the low-latency multilingual model for code generation; do not inherit a reasoning-heavy chat model.
   const model = env.WENS_PROJECT_MODEL || env.WENS_AGENT_MODEL || "@cf/zai-org/glm-4.7-flash";
   const system = [
-    "You are a senior frontend engineer. Output only one complete standalone HTML5 document.",
-    "Use inline CSS and vanilla JavaScript. The app/game must actually work, not be a mockup.",
-    "Use a polished responsive mobile-first layout, touch-friendly controls, semantic markup, and accessible labels.",
-    "No external libraries, CDNs, fonts, images, fetch/network requests, WebSockets, cookies, storage, service workers, iframes, eval, dynamic imports, payment, login, analytics, or trackers.",
+    "You are a senior product engineer building a real, runnable software prototype, not an image, illustration, screenshot, wireframe, or visual-only mockup.",
+    "Return exactly one complete standalone HTML5 application document because this runtime currently packages web prototypes as a single HTML file.",
+    "The primary deliverable is executable HTML, CSS, and JavaScript. Never answer with an image prompt or a description instead of working code.",
+    "Implement the requested user flows end to end inside the app: real navigation, functional controls, form validation, state changes, useful empty/error/success states, and realistic sample data where backend services are not configured.",
+    "Use inline CSS and vanilla JavaScript. Use a polished responsive mobile-first layout, touch-friendly controls, semantic markup, and accessible labels.",
+    "Do not pretend to connect to a backend, payment provider, authentication service, or external API. If a server feature is requested but unavailable in this single-file runtime, provide a clearly labelled working local demo and keep the integration boundary explicit.",
+    "Do not use external libraries, CDNs, fonts, remote images, fetch/network requests, WebSockets, cookies, local/session storage, service workers, iframes, eval, dynamic imports, payment, real login, analytics, or trackers.",
     "For games include real rules, score or attempts, clear win/loss feedback and a restart button.",
-    "For apps include working navigation, inputs, validation and useful local interactions.",
-    "For Arabic requests use RTL, Arabic labels and Egyptian-friendly language.",
-    "Keep code concise. Do not add comments, explanations, Markdown fences, or text before/after the HTML. Finish with </html>."
+    "For apps include working navigation, inputs, validation, interactive data views, and useful local interactions. Every visible button must do something meaningful.",
+    "For Arabic requests use RTL, Arabic labels and natural Egyptian-friendly language.",
+    "Do not include a generated picture as the app deliverable. Images may only be optional decoration when they do not replace functionality.",
+    "Keep code concise but complete. Do not add explanations, Markdown fences, or text before/after the HTML. Finish with </html>."
   ].join("\n");
   try {
     const runOptions = {
@@ -3209,13 +3213,16 @@ async function handleAgent(request, env, user, options = {}) {
     ).bind(crypto.randomUUID(), user.id, conversationId, "user", storedMessage, Math.floor(Date.now() / 1000)).run();
   }
 
+  // App/game creation takes precedence over image generation when a prompt mentions both.
+  // This prevents requests such as "صممي تطبيق بصورة معاينة" from being routed to image-only output.
+  const projectCreationIntent = isProjectCreationIntent(message);
   const imageWords = /(?:صورة|صوره|صور|الصورة|الصوره|رسم|رسمة|رسمة|لوحة|image|picture|photo|illustration|artwork)/i;
   const imageCreateWords = /(?:أنشئ|انشئ|أنشئي|انشئي|اعمل|اعملي|صمم|صممي|ارسم|ارسمي|اصنع|اصنعي|ولّد|ولد|ابتكر|عايز|عاوزه|عاوز|اريد|أريد|محتاج|محتاجة|create|generate|draw|design|make)/i;
   const imageEditWords = /(?:عدل|عدّل|تعديل|غير|غيّر|بدل|استبدل|احذف|أزل|شيل|قص|حوّل|حول|خلي|اجعل|ضيف|أضف|اضف|remove|edit|change|replace|erase|crop|transform|modify)/i;
   const requestedImageTool = imageBase64 && imageEditWords.test(message)
     ? "edit_image"
     : (!imageBase64 && imageWords.test(message) && imageCreateWords.test(message) ? "generate_image" : "");
-  if (requestedImageTool) {
+  if (requestedImageTool && !projectCreationIntent) {
     const result = await runAgentImage(
       env,
       requestedImageTool,
@@ -3245,7 +3252,6 @@ async function handleAgent(request, env, user, options = {}) {
     }
     return json({ ok: true, model: result.model, steps, activity: [{ label: requestedImageTool === "edit_image" ? "تعديل الصورة المرفقة" : "إنشاء صورة", status: "completed" }], sources, reply, generatedImages });
   }
-  const projectCreationIntent = isProjectCreationIntent(message);
   if (projectCreationIntent) {
     const kind = /(?:لعبة|game)/i.test(message) ? "game" : "app";
     const result = await createWebProject(env, user, { kind, title: kind === "game" ? "لعبة ونس" : "تطبيق ونس", prompt: message }, { diagnostics: request.headers.get("x-wens-diagnostics") === "project-agent-e2e" });
@@ -3255,7 +3261,7 @@ async function handleAgent(request, env, user, options = {}) {
     }
     generatedProjects.push(result.project);
     steps.push((kind === "game" ? "إنشاء لعبة متصفح" : "إنشاء تطبيق ويب") + " — تم");
-    const reply = "جهزت لك " + (kind === "game" ? "اللعبة" : "التطبيق") + " وحفظته في حسابك. تقدر تجربه من المعاينة تحت الرد أو تنزّل ملف HTML.";
+    const reply = "جهزت لك نسخة ويب قابلة للتشغيل من " + (kind === "game" ? "اللعبة" : "التطبيق") + " وحفظتها في حسابك. تقدر تجربها من المعاينة أو تنزّل ملف HTML. دي حاليًا نسخة ويب بملف واحد، مش APK ولا مشروع Full-Stack متعدد الملفات.";
     if (options.persist && env.DB && user) {
       await env.DB.prepare("INSERT INTO messages (id,user_id,conversation_id,role,content,created_at) VALUES (?,?,?,?,?,?)")
         .bind(crypto.randomUUID(), user.id, conversationId, "assistant", reply, Math.floor(Date.now() / 1000)).run();
