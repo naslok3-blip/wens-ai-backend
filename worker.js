@@ -1585,7 +1585,7 @@ async function createWebProject(env, user, args, options = {}) {
   const model = env.WENS_PROJECT_MODEL || env.WENS_AGENT_MODEL || "@cf/zai-org/glm-4.7-flash";
   const system = [
     "You are a senior software engineer. Generate a real multi-file runnable web application, never an image, screenshot, wireframe, or visual-only mockup.",
-    "Return ONLY one JSON object shaped as {\\\"files\\\":{\\\"index.html\\\":\\\"...\\\",\\\"styles.css\\\":\\\"...\\\",\\\"app.js\\\":\\\"...\\\"}}. Escape newlines and quotes correctly. No Markdown fences.",
+    'Return ONLY one JSON object shaped as {"files":{"index.html":"...","styles.css":"...","app.js":"..."}}. Escape newlines and quotes correctly. No Markdown fences.',
     "Create a maintainable project with separate index.html, styles.css, and app.js. Add other source files only when useful, up to 18 files total.",
     "The app must work on a static web host: use relative local paths, implement navigation, form validation, state changes, functional buttons, and clear success/error states.",
     "Do not use remote libraries, CDNs, remote fonts or images, network requests, WebSockets, iframes, eval, dynamic imports, cookies, trackers, analytics, or payment processing.",
@@ -1593,7 +1593,7 @@ async function createWebProject(env, user, args, options = {}) {
     "For Arabic requests use RTL, Arabic labels and natural Egyptian-friendly language. Make the UI mobile-first and accessible.",
     "Every visible control must perform a meaningful action. Images are optional decoration only.",
     "Include README.md with run instructions. Keep output within the response limit."
-  ].join("\\n");
+  ].join("\n");
   try {
     const runOptions = {
       messages: [
@@ -1601,7 +1601,7 @@ async function createWebProject(env, user, args, options = {}) {
         { role: "user", content: "Type: " + kind + "\nTitle: " + title + "\nRequirements: " + prompt + "\nReturn a complete multi-file project in the required JSON format." }
       ],
       temperature: 0.1,
-      max_tokens: 4200,
+      max_tokens: 6500,
       chat_template_kwargs: { enable_thinking: false }
     };
     const projectModel = env.OPENAI_API_KEY ? (env.WENS_OPENAI_MODEL || "gpt-6.2-sol") : model;
@@ -1661,11 +1661,11 @@ async function generatedProjectRoute(request,env,user,projectId,action) {
   let previewHtml=project.html;
   try {
     const files=JSON.parse(project.files_json||"{}");
-    previewHtml=previewHtml.replace(/<link\\b([^>]*?)href=["']([^"']+\\.css)["']([^>]*)>/gi,(tag,before,path,after)=> {
-      const css=files[path.replace(/^\\.\\//,"")]; return typeof css==="string" ? "<style>"+css.replace(/<\\/style/gi,"<\\\\/style")+"</style>" : "";
+    previewHtml=previewHtml.replace(/<link\b([^>]*?)href=["']([^"']+\.css)["']([^>]*)>/gi,(tag,before,path,after)=> {
+      const css=files[path.replace(/^\.\//,"")]; return typeof css==="string" ? "<style>"+css.replace(/<\/style/gi,"<\\/style")+"</style>" : "";
     });
-    previewHtml=previewHtml.replace(/<script\\b([^>]*?)src=["']([^"']+\\.js)["']([^>]*)>\\s*<\\/script>/gi,(tag,before,path,after)=> {
-      const js=files[path.replace(/^\\.\\//,"")]; return typeof js==="string" ? "<script>"+js.replace(/<\\/script/gi,"<\\\\/script")+"</script>" : "";
+    previewHtml=previewHtml.replace(/<script\b([^>]*?)src=["']([^"']+\.js)["']([^>]*)>\s*<\/script>/gi,(tag,before,path,after)=> {
+      const js=files[path.replace(/^\.\//,"")]; return typeof js==="string" ? "<script>"+js.replace(/<\/script/gi,"<\\/script")+"</script>" : "";
     });
   } catch {}
   return new Response(previewHtml,{status:200,headers:{...headers,"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'self'"}});
