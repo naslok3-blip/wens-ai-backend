@@ -918,7 +918,7 @@ function addMessage(text, who = "assistant", steps = [], attachments = [], gener
       preview.loading="lazy"; preview.referrerPolicy="no-referrer"; preview.setAttribute("sandbox","allow-scripts"); preview.src=project.previewPath;
       const actions=document.createElement("div"); actions.className="generated-project-actions";
       const open=document.createElement("a"); open.href=project.previewPath; open.target="_blank"; open.rel="noopener noreferrer"; open.textContent="فتح المعاينة";
-      const download=document.createElement("a"); download.href=project.downloadPath; download.download=""; download.textContent="تنزيل ملف HTML";
+      const download=document.createElement("a"); download.href=project.downloadPath; download.download=""; download.textContent="تنزيل المشروع ZIP ("+Math.max(1,Number(project.fileCount)||1)+" ملف)";
       actions.append(open,download); card.append(heading,preview,actions); bubble.append(card);
     }
   }
