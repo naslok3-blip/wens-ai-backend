@@ -100,7 +100,7 @@ const checks = [
   [worker, "projectCreationIntent", "deterministic app and game generation dispatch"],
   [worker, "App/game creation takes precedence over image generation", "software creation requests are not misrouted to image-only generation"],
   [worker, "real multi-file runnable web application", "project generator must produce executable software rather than a visual mockup"],
-  [worker, "Every visible button must do something meaningful", "generated application controls must have working behavior"],
+  [worker, "Every visible control must perform a meaningful action", "generated application controls must have working behavior"],
   [worker, "مش APK أندرويد أصلي", "chat response accurately discloses current single-file web prototype limitation"],
   [worker, "quota_or_billing", "project generation quota diagnostics"],
   [worker, "inference_timeout", "project inference timeout diagnostics"],
