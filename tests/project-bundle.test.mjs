@@ -84,7 +84,8 @@ test("accepts a complete multi-file calculator-style project bundle", () => {
 
 test("accepts JSON wrapped in a Markdown fence or short model preamble", () => {
   const bundle = JSON.stringify({ files: validFiles() });
-  for (const output of ["```json\\n" + bundle + "\\n```", "ملفات المشروع:\\n" + bundle]) {
+  const fence = String.fromCharCode(96).repeat(3);
+  for (const output of [fence + "json\n" + bundle + "\n" + fence, "ملفات المشروع:\n" + bundle]) {
     const result = normalizeProjectFiles(output);
     assert.equal(result.error, undefined);
     assert.ok(result.files["index.html"]);
@@ -109,6 +110,20 @@ test("rejects path traversal, absolute paths, and unsupported path characters", 
   }
 });
 
+test("accepts referenced local JS and CSS files but rejects missing or remote assets", () => {
+  const local = normalizeProjectFiles(JSON.stringify({ files: validFiles() }));
+  assert.equal(local.error, undefined, "local app.js and styles.css references are valid");
+
+  const missingScript = validFiles({ "index.html": "<html><body><script src='missing.js'></script></body></html>" });
+  assert.equal(normalizeProjectFiles(JSON.stringify({ files: missingScript })).error, "المشروع يشير إلى ملف محلي غير موجود أو مسار غير آمن.");
+
+  const missingStyle = validFiles({ "index.html": "<html><head><link rel='stylesheet' href='missing.css'></head><body></body></html>" });
+  assert.equal(normalizeProjectFiles(JSON.stringify({ files: missingStyle })).error, "المشروع يشير إلى ملف محلي غير موجود أو مسار غير آمن.");
+
+  const remoteScript = validFiles({ "index.html": "<html><body><script src='//example.com/app.js'></script></body></html>" });
+  assert.equal(normalizeProjectFiles(JSON.stringify({ files: remoteScript })).error, "المشروع يحتوي تضمينًا أو اتصالًا خارجيًا غير مسموح في المعاينة.");
+});
+
 test("rejects remote requests and embedded browsing elements in generated code", () => {
   for (const unsafe of [
     { "app.js": "fetch('https://example.com')" },
@@ -129,9 +144,9 @@ test("enforces file-count and per-file and aggregate content limits", () => {
   assert.equal(normalizeProjectFiles(JSON.stringify({ files: validFiles({ "large.txt": "x".repeat(60001) }) })).error, "حجم المشروع أكبر من الحد المسموح.");
 
   const largeAggregate = validFiles({
-    "a.txt": "a".repeat(59000),
-    "b.txt": "b".repeat(59000),
-    "c.txt": "c".repeat(59000)
+    "a.txt": "a".repeat(59900),
+    "b.txt": "b".repeat(59900),
+    "c.txt": "c".repeat(59900)
   });
   assert.equal(normalizeProjectFiles(JSON.stringify({ files: largeAggregate })).error, "حجم المشروع أكبر من الحد المسموح.");
 });
