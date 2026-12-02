@@ -1607,8 +1607,26 @@ async function createWebProject(env, user, args, options = {}) {
     const projectModel = env.OPENAI_API_KEY ? (env.WENS_OPENAI_MODEL || "gpt-6.2-sol") : model;
     const result = await runWensAgentTextModel(env, projectModel, runOptions);
     const message = result?.choices?.[0]?.message || result?.result?.choices?.[0]?.message || result;
-    const rawOutput = typeof message?.content === "string" ? message.content.trim() : typeof result?.response === "string" ? result.response.trim() : "";
-    const normalized = normalizeProjectFiles(rawOutput);
+    let rawOutput = typeof message?.content === "string" ? message.content.trim() : typeof result?.response === "string" ? result.response.trim() : "";
+    let normalized = normalizeProjectFiles(rawOutput);
+
+    // Code models sometimes return almost-valid JSON (for example, raw line breaks
+    // inside source strings). Give the same model one bounded repair pass before
+    // failing the user's project request.
+    if (normalized.error === "تعذر قراءة ملفات المشروع الناتجة." && rawOutput.length > 0 && rawOutput.length <= 24000) {
+      const repair = await runWensAgentTextModel(env, projectModel, {
+        messages: [
+          { role: "system", content: "You are a JSON repair tool. Return exactly one valid JSON object with a files object. Preserve every file's source code and behavior. Escape all newlines, tabs, backslashes, and quotes correctly. Do not add Markdown fences or explanations. The required shape is {\"files\":{\"index.html\":\"...\",\"styles.css\":\"...\",\"app.js\":\"...\"}}." },
+          { role: "user", content: "Repair this project bundle into valid JSON without changing its code:\n" + rawOutput }
+        ],
+        temperature: 0,
+        max_tokens: 6500,
+        chat_template_kwargs: { enable_thinking: false }
+      });
+      const repairedMessage = repair?.choices?.[0]?.message || repair?.result?.choices?.[0]?.message || repair;
+      rawOutput = typeof repairedMessage?.content === "string" ? repairedMessage.content.trim() : typeof repair?.response === "string" ? repair.response.trim() : "";
+      normalized = normalizeProjectFiles(rawOutput);
+    }
     if(normalized.error)return {error:normalized.error,...(options.diagnostics?{diagnostic:{category:"invalid_project_bundle",model,outputLength:rawOutput.length}}:{})};
     const source=normalized.html, filesJson=JSON.stringify(normalized.files);
     const id = crypto.randomUUID();
