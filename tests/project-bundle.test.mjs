@@ -84,7 +84,7 @@ test("accepts a complete multi-file calculator-style project bundle", () => {
 
 test("accepts JSON wrapped in a Markdown fence or short model preamble", () => {
   const bundle = JSON.stringify({ files: validFiles() });
-  for (const output of [```json\n${bundle}\n```, `ملفات المشروع:\n${bundle}`]) {
+  for (const output of ["```json\\n" + bundle + "\\n```", "ملفات المشروع:\\n" + bundle]) {
     const result = normalizeProjectFiles(output);
     assert.equal(result.error, undefined);
     assert.ok(result.files["index.html"]);
