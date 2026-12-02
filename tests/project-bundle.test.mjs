@@ -1,0 +1,156 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
+
+const workerSource = await readFile(new URL("../worker.js", import.meta.url), "utf8");
+
+function extractFunction(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  assert.notEqual(start, -1, `Missing worker function: ${startMarker}`);
+  const end = source.indexOf(endMarker, start + startMarker.length);
+  assert.notEqual(end, -1, `Missing end marker after: ${startMarker}`);
+  return source.slice(start, end).trim();
+}
+
+const helperSource = [
+  extractFunction(workerSource, "function wensZipCrc32(bytes) {", "\nfunction createWensZip"),
+  extractFunction(workerSource, "function createWensZip(files) {", "\nfunction normalizeProjectFiles"),
+  extractFunction(workerSource, "function normalizeProjectFiles(output) {", "\nasync function createWebProject")
+].join("\n\n");
+
+const projectHelpers = runInNewContext(
+  helperSource + "\n({ wensZipCrc32, createWensZip, normalizeProjectFiles })",
+  { Blob, TextEncoder, DataView, Uint8Array }
+);
+
+const { createWensZip, normalizeProjectFiles, wensZipCrc32 } = projectHelpers;
+
+function validFiles(overrides = {}) {
+  return {
+    "index.html": "<!doctype html><html lang=\"ar\" dir=\"rtl\"><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" href=\"styles.css\"></head><body><button id=\"add\">+</button><script src=\"app.js\"></script></body></html>",
+    "styles.css": "body{direction:rtl}button{padding:1rem}",
+    "app.js": "document.querySelector('#add').addEventListener('click',()=>document.body.dataset.clicked='yes');",
+    "README.md": "# مشروع تجريبي\n\nتعليمات التشغيل",
+    ...overrides
+  };
+}
+
+function parseStoredZip(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const eocdOffset = bytes.length - 22;
+  assert.equal(view.getUint32(eocdOffset, true), 0x06054b50, "ZIP end-of-central-directory record is present");
+  const count = view.getUint16(eocdOffset + 10, true);
+  const centralOffset = view.getUint32(eocdOffset + 16, true);
+  const decoder = new TextDecoder();
+  const files = {};
+  let cursor = centralOffset;
+
+  for (let index = 0; index < count; index += 1) {
+    assert.equal(view.getUint32(cursor, true), 0x02014b50, "central-directory signature is valid");
+    const crc = view.getUint32(cursor + 16, true);
+    const compressedSize = view.getUint32(cursor + 20, true);
+    const fileNameLength = view.getUint16(cursor + 28, true);
+    const extraLength = view.getUint16(cursor + 30, true);
+    const commentLength = view.getUint16(cursor + 32, true);
+    const localOffset = view.getUint32(cursor + 42, true);
+    const name = decoder.decode(bytes.slice(cursor + 46, cursor + 46 + fileNameLength));
+
+    assert.equal(view.getUint32(localOffset, true), 0x04034b50, "local-file header is valid");
+    const localNameLength = view.getUint16(localOffset + 26, true);
+    const localExtraLength = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    const payload = bytes.slice(dataStart, dataStart + compressedSize);
+    assert.equal(view.getUint16(localOffset + 8, true), 0, "ZIP entries use the expected stored method");
+    assert.equal(wensZipCrc32(payload), crc, `CRC matches for ${name}`);
+    files[name] = decoder.decode(payload);
+
+    cursor += 46 + fileNameLength + extraLength + commentLength;
+  }
+
+  return files;
+}
+
+test("accepts a complete multi-file calculator-style project bundle", () => {
+  const files = validFiles({
+    "app.js": "let value=0;document.querySelector('#add').addEventListener('click',()=>{value+=1;document.body.dataset.value=String(value)});"
+  });
+  const result = normalizeProjectFiles(JSON.stringify({ files }));
+  assert.equal(result.error, undefined);
+  assert.deepEqual(Object.keys(result.files).sort(), Object.keys(files).sort());
+  assert.equal(result.html, files["index.html"]);
+  assert.match(result.files["app.js"], /value\+=1/);
+});
+
+test("accepts JSON wrapped in a Markdown fence or short model preamble", () => {
+  const bundle = JSON.stringify({ files: validFiles() });
+  for (const output of [```json\n${bundle}\n```, `ملفات المشروع:\n${bundle}`]) {
+    const result = normalizeProjectFiles(output);
+    assert.equal(result.error, undefined);
+    assert.ok(result.files["index.html"]);
+  }
+});
+
+test("returns a clear error for malformed JSON and missing file maps", () => {
+  assert.equal(normalizeProjectFiles("{ files: nope }").error, "تعذر قراءة ملفات المشروع الناتجة.");
+  assert.equal(normalizeProjectFiles(JSON.stringify({ html: "<html></html>" })).error, "ملفات المشروع غير موجودة في الناتج.");
+});
+
+test("rejects missing or incomplete index.html", () => {
+  const { ["index.html"]: omitted, ...withoutIndex } = validFiles();
+  assert.equal(normalizeProjectFiles(JSON.stringify({ files: withoutIndex })).error, "ملف index.html غير مكتمل.");
+  assert.equal(normalizeProjectFiles(JSON.stringify({ files: { ...validFiles(), "index.html": "<html>unfinished" } })).error, "ملف index.html غير مكتمل.");
+});
+
+test("rejects path traversal, absolute paths, and unsupported path characters", () => {
+  for (const unsafePath of ["../outside.js", "/outside.js", "..\\outside.js", "bad name.js"]) {
+    const result = normalizeProjectFiles(JSON.stringify({ files: validFiles({ [unsafePath]: "alert(1)" }) }));
+    assert.equal(result.error, "المشروع يحتوي مسار ملف غير آمن.", unsafePath);
+  }
+});
+
+test("rejects remote requests and embedded browsing elements in generated code", () => {
+  for (const unsafe of [
+    { "app.js": "fetch('https://example.com')" },
+    { "index.html": "<html><body><iframe src='https://example.com'></iframe></body></html>" },
+    { "index.html": "<html><body><object data='x'></object></body></html>" },
+    { "app.js": "<script src='https://example.com/app.js'></script>" }
+  ]) {
+    const result = normalizeProjectFiles(JSON.stringify({ files: validFiles(unsafe) }));
+    assert.equal(result.error, "المشروع يحتوي تضمينًا أو اتصالًا خارجيًا غير مسموح.");
+  }
+});
+
+test("enforces file-count and per-file and aggregate content limits", () => {
+  const tooMany = validFiles();
+  for (let index = 0; index < 15; index += 1) tooMany[`extra-${index}.txt`] = "x";
+  assert.equal(normalizeProjectFiles(JSON.stringify({ files: tooMany })).error, "المشروع يحتوي ملفات أكثر من الحد المسموح.");
+
+  assert.equal(normalizeProjectFiles(JSON.stringify({ files: validFiles({ "large.txt": "x".repeat(60001) }) })).error, "حجم المشروع أكبر من الحد المسموح.");
+
+  const largeAggregate = validFiles({
+    "a.txt": "a".repeat(59000),
+    "b.txt": "b".repeat(59000),
+    "c.txt": "c".repeat(59000)
+  });
+  assert.equal(normalizeProjectFiles(JSON.stringify({ files: largeAggregate })).error, "حجم المشروع أكبر من الحد المسموح.");
+});
+
+test("creates a valid multi-file ZIP with UTF-8 paths, payloads, and matching CRC values", async () => {
+  const sourceFiles = validFiles({
+    "README.md": "# ونس\n\nتطبيق حاسبة",
+    "src/calculator.js": "export const add = (a, b) => a + b;"
+  });
+  const normalized = normalizeProjectFiles(JSON.stringify({ files: sourceFiles }));
+  assert.equal(normalized.error, undefined);
+
+  const blob = createWensZip(normalized.files);
+  assert.equal(blob.type, "application/zip");
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const restored = parseStoredZip(bytes);
+
+  assert.deepEqual(Object.keys(restored).sort(), Object.keys(sourceFiles).sort());
+  for (const [path, content] of Object.entries(sourceFiles)) {
+    assert.equal(restored[path], content, `ZIP round-trip preserves ${path}`);
+  }
+});
