@@ -173,7 +173,7 @@ test("worker uses the server-side Responses API for main chat when configured", 
   assert.ok(worker.includes('if (options.useWebSearch) tools.push({ type: "web_search" })'), "hosted web search must be available when external research is required");
   assert.ok(worker.includes("useWebSearch: requiresExternalSearch"), "external questions must enable hosted web search");
   assert.ok(worker.includes("محرك البحث الخارجي متعدد المصادر لم يثبت"), "hosted web search must be used before refusing unverified current information");
-  assert.ok(worker.includes('reasoning: { effort: options.deepThink ? "high" : "medium" }'), "standard and deep requests must set supported reasoning effort");
+  assert.ok(worker.includes('reasoning: { effort: options.deepThink ? "high" : options.fastResponse ? "low" : "medium" }'), "deep, fast, and standard requests must select supported reasoning effort");
   assert.ok(worker.includes("const useReasoningModel = deepThink || (!env.OPENAI_API_KEY && Boolean(imageBase64));"), "image understanding alone must not force the more expensive Astra model");
   assert.ok(worker.includes("Math.max(options.deepThink ? 3072 : 1200, requestedOutputTokens)"), "Responses output budget must leave room for reasoning and complete answers");
   assert.ok(worker.includes("Math.min(8192, Math.max(options.deepThink ? 3072 : 1200, requestedOutputTokens))"), "code generation may use a larger but bounded output budget");

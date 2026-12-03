@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10182d">
+  <meta name="description" content="ونس للتيسيرات الضريبية: مساعد إرشادي للممولين والمشروعات الصغيرة، يعتمد على المصادر الرسمية المصرية ويعرض مراجع الإجابات.">
+  <title>ونس للتيسيرات الضريبية</title>
+  <link rel="stylesheet" href="/wenstax/wenstax.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="back-link" href="/" aria-label="العودة إلى ونس">‹ <span>ونس AI</span></a>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">و</span>
+      <div>
+        <strong>ونس للتيسيرات الضريبية</strong>
+        <small>WensTax AI · نسخة تجريبية</small>
+      </div>
+    </div>
+    <span class="secure-mark" title="مصادر حكومية رسمية فقط">مصادر رسمية</span>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <p class="eyebrow">مساعد الخدمات المالية الحكومية</p>
+      <h1>افهم التيسير الضريبي وخطواته</h1>
+      <p>اسأل عن شروط الاستفادة، المستندات، الإجراءات والمواعيد. ونس يبحث في صفحات وزارة المالية ومصلحة الضرائب الرسمية ويعرض المراجع مع الإجابة.</p>
+      <div class="notice"><strong>تنبيه مهم:</strong> إجابات ونس إرشادية وغير ملزمة، وليست فتوى أو قرارًا ضريبيًا. لا تكتب رقمك القومي أو رقم التسجيل الضريبي أو بيانات الدخول أو أي بيانات سرية.</div>
+    </section>
+
+    <section id="loginGate" class="login-gate" hidden>
+      <div class="lock">🔐</div>
+      <h2>سجّل الدخول إلى ونس أولًا</h2>
+      <p>المحادثة تحفظ داخل حسابك، لذلك يلزم تسجيل الدخول قبل استخدام المساعد التجريبي.</p>
+      <a class="primary-link" href="/">الانتقال إلى ونس وتسجيل الدخول</a>
+    </section>
+
+    <section id="assistantApp" class="assistant-app" hidden>
+      <div class="quick-prompts" aria-label="أسئلة مقترحة">
+        <button type="button" data-prompt="ساعدني أتحقق مبدئيًا من أهلية مشروعي للنظام الضريبي المبسط. اسألني عن نطاق حجم الأعمال السنوي وطبيعة النشاط، وإذا كان استشاريًا فاسأل عن نسبة الإيراد من الاستشارات لشخص أو شخصين، من غير أي بيانات تعريف شخصية.">تقييم أهلية مشروعي</button>
+        <button type="button" data-prompt="ما التيسيرات الضريبية المتاحة للمشروعات الصغيرة؟">التيسيرات المتاحة</button>
+        <button type="button" data-prompt="ما شروط الاستفادة من النظام الضريبي المبسط وما الاستثناءات؟">الشروط والاستثناءات</button>
+        <button type="button" data-prompt="ما النماذج والسجلات والدفاتر المطلوبة وفق قرار وزير المالية 420 لسنة 2025؟">النماذج والسجلات</button>
+        <button type="button" data-prompt="ما التزامات الفاتورة الإلكترونية والإيصال الإلكتروني للمشروعات الصغيرة؟">الفاتورة والإيصال</button>
+        <button type="button" data-prompt="ماذا يحدث إذا تجاوز حجم أعمال المشروع 20 مليون جنيه خلال مدة الاستفادة؟">تجاوز حد الأعمال</button>
+      </div>
+
+      <section class="guided-case" aria-labelledby="guidedCaseTitle">
+        <div class="guided-case-heading">
+          <div>
+            <p class="eyebrow">مسار إرشادي</p>
+            <h2 id="guidedCaseTitle">ابدأ تشخيص مشروعك</h2>
+            <p>جاوب بمعلومات عامة فقط. ونس هتراجع الشروط والاستثناءات والمصادر الرسمية، من غير ما تصدر قرار قبول.</p>
+          </div>
+          <span class="guided-case-mark" aria-hidden="true">✓</span>
+        </div>
+        <form id="taxCaseForm" class="guided-case-form">
+          <label>طبيعة النشاط
+            <select id="caseActivity" required>
+              <option value="">اختر طبيعة النشاط</option>
+              <option>تجاري</option>
+              <option>صناعي</option>
+              <option>خدمي</option>
+              <option>مهني أو استشاري</option>
+              <option>نشاط آخر أو أكثر من نشاط</option>
+            </select>
+          </label>
+          <label>الشكل القانوني
+            <select id="caseLegalForm" required>
+              <option value="">اختر الشكل القانوني</option>
+              <option>منشأة فردية</option>
+              <option>شركة</option>
+              <option>شخص طبيعي يمارس نشاطًا</option>
+              <option>غير متأكد</option>
+            </select>
+          </label>
+          <label>حجم الأعمال السنوي مقارنة بحد النظام المبسط
+            <select id="caseTurnover" required>
+              <option value="">اختر نطاقًا عامًا</option>
+              <option>أقل من الحد المقرر للنظام</option>
+              <option>يساوي الحد أو يتجاوزه</option>
+              <option>لا أعرف الحد أو حجم الأعمال بدقة</option>
+            </select>
+          </label>
+          <label>حالة التسجيل الضريبي
+            <select id="caseRegistration" required>
+              <option value="">اختر الحالة</option>
+              <option>مسجل ضريبيًا</option>
+              <option>لم أسجل بعد</option>
+              <option>غير متأكد</option>
+            </select>
+          </label>
+          <label>هل يتضمن النشاط استشارات مهنية؟
+            <select id="caseConsulting" required>
+              <option value="">اختر الإجابة</option>
+              <option>نعم</option>
+              <option>لا</option>
+              <option>لا ينطبق أو غير متأكد</option>
+            </select>
+          </label>
+          <label>ما الذي تريد معرفته؟
+            <select id="caseGoal" required>
+              <option value="">اختر المطلوب</option>
+              <option>هل قد ينطبق عليّ النظام المبسط؟</option>
+              <option>شروط الانضمام والاستثناءات</option>
+              <option>خطوات التسجيل والمستندات</option>
+              <option>النماذج والسجلات والدفاتر</option>
+              <option>الالتزامات والفواتير والإقرارات</option>
+            </select>
+          </label>
+          <div class="guided-case-actions">
+            <button class="send-button" type="submit">ابدأ التقييم بالمصادر الرسمية</button>
+            <span>لا تكتب أسماء أو أرقام تعريف أو بيانات عملاء.</span>
+          </div>
+        </form>
+      </section>
+
+      <div id="messages" class="messages" aria-live="polite" aria-label="المحادثة">
+        <article class="message assistant">
+          <div class="bubble">
+            <strong>أهلًا بيك في ونس للتيسيرات الضريبية.</strong>
+            <p>اكتب سؤالك بشكل عام، من غير أرقام هوية أو بيانات ضريبية شخصية. هراجع المصادر الرسمية المتاحة قبل ما أجاوب.</p>
+          </div>
+        </article>
+      </div>
+
+      <div id="attachmentTray" class="attachment-tray" hidden></div>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+
+      <form id="chatForm" class="composer">
+        <label class="attach-button" for="fileInput" title="إرفاق صورة أو مستند">＋</label>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,.pdf,.docx,.xlsx,.pptx,.txt,.csv" multiple hidden>
+        <textarea id="messageInput" rows="1" maxlength="4000" placeholder="اكتب سؤالك عن التيسيرات الضريبية..." aria-label="اكتب سؤالك"></textarea>
+        <button id="sendButton" class="send-button" type="submit">إرسال</button>
+      </form>
+      <div class="composer-hint">يدعم صور JPG وPNG وWEBP وملفات PDF النصية وWord وExcel وPowerPoint الحديثة. ملفات PDF المصوّرة قد لا يُستخرج نصها تلقائيًا.</div>
+
+      <div class="footer-actions">
+        <button id="newChatButton" type="button" class="quiet-button">محادثة جديدة</button>
+        <span id="userLabel"></span>
+      </div>
+    </section>
+  </main>
+
+  <script src="/wenstax/wenstax.js" defer></script>
+</body>
+</html>
