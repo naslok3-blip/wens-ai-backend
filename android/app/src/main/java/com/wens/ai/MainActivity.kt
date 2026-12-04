@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -15,13 +16,16 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
+import android.webkit.ValueCallback
 import android.webkit.WebViewClient
 import android.widget.Toast
 import java.util.Locale
 
 class MainActivity : Activity() {
+    companion object { private const val FILE_CHOOSER_REQUEST_CODE = 411 }
     private lateinit var webView: WebView
     private var pendingRequest: PermissionRequest? = null
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
     @Volatile private var textToSpeech: TextToSpeech? = null
     @Volatile private var ttsReady = false
     @Volatile private var nativeVoiceLabel = "صوت Android العربي المحلي"
@@ -131,6 +135,31 @@ class MainActivity : Activity() {
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView?,
+                callback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams
+            ): Boolean {
+                if (view?.url?.let { Uri.parse(it).host } != appHost) {
+                    callback.onReceiveValue(null)
+                    return false
+                }
+                filePathCallback?.onReceiveValue(null)
+                filePathCallback = callback
+                return try {
+                    val intent = params.createIntent()
+                    if (params.mode == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
+                    startActivityForResult(intent, FILE_CHOOSER_REQUEST_CODE)
+                    true
+                } catch (_: Exception) {
+                    filePathCallback = null
+                    callback.onReceiveValue(null)
+                    false
+                }
+            }
+
             override fun onPermissionRequest(request: PermissionRequest) {
                 if (request.origin.host != appHost) { request.deny(); return }
                 val resourcesAllowed = request.resources.all {
@@ -153,6 +182,17 @@ class MainActivity : Activity() {
         } else {
             webView.restoreState(savedInstanceState)
         }
+    }
+
+    @Deprecated("Deprecated in Android")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+            val callback = filePathCallback
+            filePathCallback = null
+            callback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     private fun dispatchTtsEvent(event: String, utteranceId: String) {
@@ -205,6 +245,8 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         pendingRequest?.deny()
         pendingRequest = null
+        filePathCallback?.onReceiveValue(null)
+        filePathCallback = null
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.loadUrl("about:blank")
