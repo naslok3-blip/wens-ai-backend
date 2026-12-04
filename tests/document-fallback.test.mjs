@@ -15,15 +15,14 @@ function extractFunction(source, startMarker, endMarker) {
 
 function makeHelpers(localExtractor = async () => { throw new Error("local text layer missing"); }) {
   const source = [
-    extractFunction(workerSource, "async function extractDocumentWithCloudflareMarkdown(env, file) {", "\\nasync function extractDocumentAttachments"),
-    extractFunction(workerSource, "async function extractDocumentAttachments(env, documents, userRequest) {", "\\nfunction isProjectCreationIntent")
-  ].join("\\n\\n");
+    extractFunction(workerSource, "async function extractDocumentWithCloudflareMarkdown(env, file) {", "async function extractDocumentAttachments"),
+    extractFunction(workerSource, "async function extractDocumentAttachments(env, documents, userRequest) {", "function isProjectCreationIntent")
+  ].join(String.fromCharCode(10) + String.fromCharCode(10));
   return runInNewContext(
-    source + "\\n({ extractDocumentWithCloudflareMarkdown, extractDocumentAttachments })",
+    source + String.fromCharCode(10) + "({ extractDocumentWithCloudflareMarkdown, extractDocumentAttachments })",
     { atob, Blob, Uint8Array, extractDocumentText: localExtractor }
   );
 }
-
 const pdfFile = {
   name: "scan.pdf",
   type: "application/pdf",
