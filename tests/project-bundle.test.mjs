@@ -144,7 +144,7 @@ test("allows inert external documentation links while keeping runtime resources 
     files: validFiles({ "README.md": "Documentation: https://example.com/help" })
   }));
   assert.equal(result.error, undefined);
-  assert.match(result.files["README.md"], /https:\\/\\/example\\.com/);
+  assert.ok(result.files["README.md"].includes("https://example.com"));
 });
 
 test("rejects remote requests and embedded browsing elements in generated code", () => {
