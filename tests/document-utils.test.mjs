@@ -64,7 +64,7 @@ test("preserves tabs and explicit line breaks inside DOCX paragraphs", async () 
       '<w:document xmlns:w="x"><w:body><w:p><w:r><w:t>الصنف</w:t><w:tab/></w:r><w:r><w:t>الكمية</w:t><w:br/><w:t>12</w:t></w:r></w:p></w:body></w:document>'
   });
   const result = await extractDocumentText(asFile("layout.docx", zip));
-  assert.match(result.text, /الصنف\\tالكمية\\n12/);
+  assert.ok(result.text.includes("الصنف" + String.fromCharCode(9) + "الكمية" + String.fromCharCode(10) + "12"));
 });
 
 test("extracts rows, shared strings, and sheet names from XLSX", async () => {
