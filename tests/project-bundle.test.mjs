@@ -17,6 +17,7 @@ const helperSource = [
   extractFunction(workerSource, "function wensZipCrc32(bytes) {", "\nfunction createWensZip"),
   extractFunction(workerSource, "function createWensZip(files) {", "\nfunction repairProjectJsonStringControls"),
   extractFunction(workerSource, "function repairProjectJsonStringControls(source) {", "\nfunction normalizeProjectFiles"),
+  extractFunction(workerSource, "function parseDelimitedProjectFiles(output) {", "\nfunction normalizeProjectFiles"),
   extractFunction(workerSource, "function normalizeProjectFiles(output) {", "\nasync function createWebProject")
 ].join("\n\n");
 
@@ -71,6 +72,22 @@ function parseStoredZip(bytes) {
 
   return files;
 }
+
+test("parses delimiter-based source files without JSON escaping", () => {
+  const output = [
+    "<<<WENS_FILE:index.html>>>",
+    '<!doctype html><html lang="ar"><head><title>حاسبة</title><link rel="stylesheet" href="styles.css"></head><body><button id="add">+</button><script src="app.js"></script></body></html>',
+    "<<<WENS_FILE:styles.css>>>",
+    "body { direction: rtl; }",
+    "<<<WENS_FILE:app.js>>>",
+    'document.querySelector("#add").addEventListener("click", () => { document.body.dataset.clicked = "yes"; });',
+    "<<<WENS_END>>>"
+  ].join("\n");
+  const result = normalizeProjectFiles(output);
+  assert.equal(result.error, undefined);
+  assert.match(result.html, /<title>حاسبة<\/title>/);
+  assert.match(result.files["app.js"], /dataset\.clicked/);
+});
 
 test("accepts a complete multi-file calculator-style project bundle", () => {
   const files = validFiles({
