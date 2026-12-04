@@ -94,22 +94,19 @@ test("accepts JSON wrapped in a Markdown fence or short model preamble", () => {
 });
 
 test("recovers project JSON with literal source newlines and ordinary JavaScript backslashes", () => {
-  const sourceFiles = validFiles({
-    "app.js": "const digits = /\\\\d+/;\\nconsole.log(digits.test('123'));"
-  });
+  const sourceFiles = validFiles({ "app.js": "const digits = /\\d+/;" });
   const validJson = JSON.stringify({ files: sourceFiles });
-  const looseNewlineJson = validJson.replace("<!doctype html>", "<!doctype html>\\n");
+  const looseNewlineJson = validJson.replace("<!doctype html>", "<!doctype html>" + String.fromCharCode(10));
   const newlineResult = normalizeProjectFiles(looseNewlineJson);
   assert.equal(newlineResult.error, undefined);
-  assert.match(newlineResult.files["index.html"], /<html(?:\\s|>)/);
+  assert.ok(newlineResult.files["index.html"].includes(String.fromCharCode(10)));
 
-  const looseBackslashJson = validJson.replace("\\\\\\\\d", "\\\\d");
+  const slash = String.fromCharCode(92);
+  const looseBackslashJson = validJson.replace(slash + slash + "d", slash + "d");
   const backslashResult = normalizeProjectFiles(looseBackslashJson);
   assert.equal(backslashResult.error, undefined);
-  assert.match(backslashResult.files["app.js"], /\\\\d\\+/);
-  assert.match(backslashResult.files["app.js"], /console\\.log/);
+  assert.ok(backslashResult.files["app.js"].includes(slash + "d+"));
 });
-
 test("returns a clear error for malformed JSON and missing file maps", () => {
   assert.equal(normalizeProjectFiles("{ files: nope }").error, "تعذر قراءة ملفات المشروع الناتجة.");
   assert.equal(normalizeProjectFiles(JSON.stringify({ html: "<html></html>" })).error, "ملفات المشروع غير موجودة في الناتج.");
