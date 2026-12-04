@@ -101,7 +101,7 @@ test("recovers project JSON with literal source newlines and ordinary JavaScript
   const looseNewlineJson = validJson.replace("<!doctype html>", "<!doctype html>\\n");
   const newlineResult = normalizeProjectFiles(looseNewlineJson);
   assert.equal(newlineResult.error, undefined);
-  assert.match(newlineResult.files["index.html"], /<html>/);
+  assert.match(newlineResult.files["index.html"], /<html(?:\\s|>)/);
 
   const looseBackslashJson = validJson.replace("\\\\\\\\d", "\\\\d");
   const backslashResult = normalizeProjectFiles(looseBackslashJson);
