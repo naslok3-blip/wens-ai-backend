@@ -396,7 +396,7 @@ export async function extractDocumentText(file) {
   if (extension === "pdf") text = await extractPdf(bytes);
   else if (["docx", "xlsx", "pptx"].includes(extension)) {
     const wanted = extension === "docx"
-      ? ["word/document.xml", "word/footnotes.xml", "word/endnotes.xml"]
+      ? ["word/document.xml", "word/footnotes.xml", "word/endnotes.xml", ...Array.from({length:10},(_,i)=>"word/header"+(i+1)+".xml"), ...Array.from({length:10},(_,i)=>"word/footer"+(i+1)+".xml")]
       : extension === "xlsx"
         ? ["xl/workbook.xml", "xl/_rels/workbook.xml.rels", "xl/sharedStrings.xml", ...Array.from({length:40},(_,i)=>"xl/worksheets/sheet"+(i+1)+".xml")]
         : Array.from({length:80},(_,i)=>"ppt/slides/slide"+(i+1)+".xml");
