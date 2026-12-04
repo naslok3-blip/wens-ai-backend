@@ -572,6 +572,7 @@ jobs:
           print("D1 schema validated:", ', '.join(sorted(expected)))
           PY
 
+      # Production acceptance is explicitly triggered by the project-generator-e2e commit marker.
       - name: Verify real project generation, preview, and ZIP on production
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[project-generator-e2e]')
         env:
