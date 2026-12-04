@@ -1553,6 +1553,44 @@ function createWensZip(files) {
   u32(ev,0,0x06054b50);u16(ev,8,count);u16(ev,10,count);u32(ev,12,centralSize);u32(ev,16,offset);
   return new Blob([...local,...central,end],{type:"application/zip"});
 }
+function repairProjectJsonStringControls(source) {
+  let output = "", inString = false;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (!inString) {
+      output += char;
+      if (char === '"') inString = true;
+      continue;
+    }
+    if (char === '"') {
+      output += char;
+      inString = false;
+      continue;
+    }
+    if (char === "\\\\") {
+      const next = source[index + 1] || "";
+      if (next === '"' || next === "\\\\" || next === "/" || "bfnrt".includes(next)) {
+        output += char + next;
+        index += 1;
+        continue;
+      }
+      if (next === "u" && /^[0-9a-f]{4}$/i.test(source.slice(index + 2, index + 6))) {
+        output += char + source.slice(index + 1, index + 6);
+        index += 5;
+        continue;
+      }
+      output += "\\\\";
+      continue;
+    }
+    if (char === "\n") output += "\\\\n";
+    else if (char === "\r") output += "\\\\r";
+    else if (char === "\t") output += "\\\\t";
+    else if (char.charCodeAt(0) < 0x20) output += "\\\\u" + char.charCodeAt(0).toString(16).padStart(4, "0");
+    else output += char;
+  }
+  return output;
+}
+
 function normalizeProjectFiles(output) {
   let raw=String(output||"").trim(), fence=String.fromCharCode(96).repeat(3);
   if(raw.startsWith(fence))raw=raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}\s*$/,"");
