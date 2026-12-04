@@ -1579,7 +1579,7 @@ function repairProjectJsonStringControls(source) {
         index += 5;
         continue;
       }
-      output += "\\";
+      output += "\\\\";
       continue;
     }
     if (char === "\n") output += "\\n";
