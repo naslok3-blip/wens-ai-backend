@@ -139,6 +139,14 @@ test("accepts referenced local JS and CSS files but rejects missing or remote as
   assert.equal(normalizeProjectFiles(JSON.stringify({ files: remoteScript })).error, "المشروع يحتوي تضمينًا أو اتصالًا خارجيًا غير مسموح في المعاينة.");
 });
 
+test("allows inert external documentation links while keeping runtime resources restricted", () => {
+  const result = normalizeProjectFiles(JSON.stringify({
+    files: validFiles({ "README.md": "Documentation: https://example.com/help" })
+  }));
+  assert.equal(result.error, undefined);
+  assert.match(result.files["README.md"], /https:\\/\\/example\\.com/);
+});
+
 test("rejects remote requests and embedded browsing elements in generated code", () => {
   for (const unsafe of [
     { "app.js": "fetch('https://example.com')" },
