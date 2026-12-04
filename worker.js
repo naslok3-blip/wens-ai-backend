@@ -1611,10 +1611,10 @@ function parseDelimitedProjectFiles(output) {
 function normalizeProjectFiles(output) {
   let raw=String(output||"").trim(), fence=String.fromCharCode(96).repeat(3);
   if(raw.startsWith(fence))raw=raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}\s*$/,"");
-  const a=raw.indexOf("{"),b=raw.lastIndexOf("}");
-  if(a<0||b<=a)return {error:"لم يرجع المولد ملفات مشروع بصيغة صحيحة."};
-  const candidate=raw.slice(a,b+1);
   const delimitedFiles=parseDelimitedProjectFiles(raw);
+  const a=raw.indexOf("{"),b=raw.lastIndexOf("}");
+  if(!delimitedFiles&&(a<0||b<=a))return {error:"لم يرجع المولد ملفات مشروع بصيغة صحيحة."};
+  const candidate=a>=0&&b>a?raw.slice(a,b+1):"";
   let parsed=delimitedFiles ? {files:delimitedFiles} : null;
   if(!parsed){
     try { parsed=JSON.parse(candidate); }
@@ -1668,7 +1668,7 @@ async function createWebProject(env, user, args, options = {}) {
   const model = env.WENS_PROJECT_MODEL || env.WENS_AGENT_MODEL || "@cf/zai-org/glm-4.7-flash";
   const system = [
     "You are a senior software engineer. Generate a real multi-file runnable web application, never an image, screenshot, wireframe, or visual-only mockup.",
-    'Return ONLY one JSON object shaped as {"files":{"index.html":"...","styles.css":"...","app.js":"..."}}. Escape newlines and quotes correctly. No Markdown fences.',
+    "Return ONLY these exact source sections, with raw file contents and no JSON escaping: <<<WENS_FILE:index.html>>> then the complete HTML, <<<WENS_FILE:styles.css>>> then the complete CSS, <<<WENS_FILE:app.js>>> then the complete JavaScript, optional <<<WENS_FILE:README.md>>> then instructions, and finish with <<<WENS_END>>>. Do not wrap in Markdown fences or add explanations.",
     "Create a maintainable project with separate index.html, styles.css, and app.js. Add other source files only when useful, up to 18 files total.",
     "The app must work on a static web host: use relative local paths, implement navigation, form validation, state changes, functional buttons, and clear success/error states.",
     "Do not use remote libraries, CDNs, remote fonts or images, network requests, WebSockets, iframes, eval, dynamic imports, cookies, trackers, analytics, or payment processing.",
@@ -1681,7 +1681,7 @@ async function createWebProject(env, user, args, options = {}) {
     const runOptions = {
       messages: [
         { role: "system", content: system },
-        { role: "user", content: "Type: " + kind + "\nTitle: " + title + "\nRequirements: " + prompt + "\nReturn a complete multi-file project in the required JSON format." }
+        { role: "user", content: "Type: " + kind + "\nTitle: " + title + "\nRequirements: " + prompt + "\nReturn a complete multi-file project using the exact WENS_FILE sections required above." }
       ],
       temperature: 0.1,
       max_tokens: 6500,
@@ -1699,8 +1699,8 @@ async function createWebProject(env, user, args, options = {}) {
     if (normalized.error === "تعذر قراءة ملفات المشروع الناتجة." && rawOutput.length > 0 && rawOutput.length <= 24000) {
       const repair = await runWensAgentTextModel(env, projectModel, {
         messages: [
-          { role: "system", content: "You are a JSON repair tool. Return exactly one valid JSON object with a files object. Preserve every file's source code and behavior. Escape all newlines, tabs, backslashes, and quotes correctly. Do not add Markdown fences or explanations. The required shape is {\"files\":{\"index.html\":\"...\",\"styles.css\":\"...\",\"app.js\":\"...\"}}." },
-          { role: "user", content: "Repair this project bundle into valid JSON without changing its code:\n" + rawOutput }
+          { role: "system", content: "You are a source-file recovery tool. Return the complete files using exactly <<<WENS_FILE:index.html>>>, <<<WENS_FILE:styles.css>>>, <<<WENS_FILE:app.js>>>, optional <<<WENS_FILE:README.md>>>, then <<<WENS_END>>>. Preserve source code and behavior. Use raw source text without JSON escaping. Do not add Markdown fences or explanations." },
+          { role: "user", content: "Reformat this project bundle into the required WENS_FILE sections without changing its code:\n" + rawOutput }
         ],
         temperature: 0,
         max_tokens: 6500,
