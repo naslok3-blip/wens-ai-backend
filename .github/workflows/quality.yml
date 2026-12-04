@@ -574,6 +574,7 @@ jobs:
 
       # Production acceptance is explicitly triggered by the project-generator-e2e commit marker.
       # Verify model output parsing, ownership-scoped preview, and ZIP download against production.
+      # Capture the parser's exact safe error when the model emits malformed JSON.
       - name: Verify real project generation, preview, and ZIP on production
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[project-generator-e2e]')
         env:
