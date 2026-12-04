@@ -1601,7 +1601,7 @@ function normalizeProjectFiles(output) {
   try { parsed=JSON.parse(candidate); }
   catch {
     try { parsed=JSON.parse(repairProjectJsonStringControls(candidate)); }
-    catch { return {error:"تعذر قراءة ملفات المشروع الناتجة."}; }
+    catch (error) { return {error:"تعذر قراءة ملفات المشروع الناتجة.",parseIssue:String(error?.message||error).slice(0,180)}; }
   }
   const input=parsed?.files;if(!input||typeof input!=="object"||Array.isArray(input))return {error:"ملفات المشروع غير موجودة في الناتج."};
   const files={};
@@ -1690,7 +1690,7 @@ async function createWebProject(env, user, args, options = {}) {
       rawOutput = typeof repairedMessage?.content === "string" ? repairedMessage.content.trim() : typeof repair?.response === "string" ? repair.response.trim() : "";
       normalized = normalizeProjectFiles(rawOutput);
     }
-    if(normalized.error)return {error:normalized.error,...(options.diagnostics?{diagnostic:{category:"invalid_project_bundle",model,outputLength:rawOutput.length}}:{})};
+    if(normalized.error)return {error:normalized.error,...(options.diagnostics?{diagnostic:{category:"invalid_project_bundle",model,outputLength:rawOutput.length,...(normalized.parseIssue?{parseIssue:normalized.parseIssue}:{})}}:{})};
     const source=normalized.html, filesJson=JSON.stringify(normalized.files);
     const id = crypto.randomUUID();
     const now = Math.floor(Date.now() / 1000);
