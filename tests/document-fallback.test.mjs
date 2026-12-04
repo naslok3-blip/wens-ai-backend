@@ -82,6 +82,20 @@ test("uses the Markdown fallback for legacy XLS but does not claim unsupported D
   assert.equal(calls, 1);
 });
 
+test("allows PPTX through the supported Markdown conversion fallback", async () => {
+  const helpers = makeHelpers();
+  const env = { AI: { toMarkdown: async file => {
+    assert.equal(file.name, "broken.pptx");
+    return { format: "markdown", data: "عنوان الشريحة" };
+  } } };
+  const result = await helpers.extractDocumentAttachments(env, [{
+    ...pdfFile, name: "broken.pptx",
+    type: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  }], "اقرأ العرض");
+  assert.equal(result.source, "cloudflare-workers-ai-markdown");
+  assert.match(result.text, /عنوان الشريحة/);
+});
+
 test("reports conversion errors instead of treating an empty result as extracted text", async () => {
   const helpers = makeHelpers();
   const env = { AI: { toMarkdown: async () => ({ format: "error", error: "OCR unavailable" }) } };
