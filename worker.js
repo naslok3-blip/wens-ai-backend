@@ -1596,7 +1596,13 @@ function normalizeProjectFiles(output) {
   if(raw.startsWith(fence))raw=raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}\s*$/,"");
   const a=raw.indexOf("{"),b=raw.lastIndexOf("}");
   if(a<0||b<=a)return {error:"لم يرجع المولد ملفات مشروع بصيغة صحيحة."};
-  let parsed;try{parsed=JSON.parse(raw.slice(a,b+1));}catch{return {error:"تعذر قراءة ملفات المشروع الناتجة."};}
+  const candidate=raw.slice(a,b+1);
+  let parsed;
+  try { parsed=JSON.parse(candidate); }
+  catch {
+    try { parsed=JSON.parse(repairProjectJsonStringControls(candidate)); }
+    catch { return {error:"تعذر قراءة ملفات المشروع الناتجة."}; }
+  }
   const input=parsed?.files;if(!input||typeof input!=="object"||Array.isArray(input))return {error:"ملفات المشروع غير موجودة في الناتج."};
   const files={};
   for(const [path,value] of Object.entries(input)){
