@@ -15,7 +15,8 @@ function extractFunction(source, startMarker, endMarker) {
 
 const helperSource = [
   extractFunction(workerSource, "function wensZipCrc32(bytes) {", "\nfunction createWensZip"),
-  extractFunction(workerSource, "function createWensZip(files) {", "\nfunction normalizeProjectFiles"),
+  extractFunction(workerSource, "function createWensZip(files) {", "\nfunction repairProjectJsonStringControls"),
+  extractFunction(workerSource, "function repairProjectJsonStringControls(source) {", "\nfunction normalizeProjectFiles"),
   extractFunction(workerSource, "function normalizeProjectFiles(output) {", "\nasync function createWebProject")
 ].join("\n\n");
 
@@ -90,6 +91,16 @@ test("accepts JSON wrapped in a Markdown fence or short model preamble", () => {
     assert.equal(result.error, undefined);
     assert.ok(result.files["index.html"]);
   }
+});
+
+test("recovers project JSON with literal source newlines and ordinary JavaScript backslashes", () => {
+  const looseJson = String.raw\`{"files":{"index.html":"<!doctype html>
+<html><body><button>احسب</button><script src="app.js"></script></body></html>","styles.css":"body { direction: rtl; }","app.js":"const digits = /\\d+/;\\nconsole.log(digits.test('123'));"}}\`;
+  const result = normalizeProjectFiles(looseJson);
+  assert.equal(result.error, undefined);
+  assert.match(result.files["index.html"], /<html>/);
+  assert.match(result.files["app.js"], /\\d\+/);
+  assert.match(result.files["app.js"], /console\\.log/);
 });
 
 test("returns a clear error for malformed JSON and missing file maps", () => {
