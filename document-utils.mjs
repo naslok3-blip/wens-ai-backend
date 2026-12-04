@@ -124,9 +124,9 @@ function extractDocx(entries) {
   for (const [name, xml] of xmlFiles) {
     const paragraphs = [];
     for (const paragraph of xml.matchAll(/<w:p\b[\s\S]*?<\/w:p>/gi)) {
-      const text = xmlText(paragraph[0], /<w:t\b[^>]*>([\s\S]*?)<\/w:t>/gi)
-        .replace(/<w:tab\b[^>]*\/>/gi, "\t")
-        .replace(/<w:br\b[^>]*\/>/gi, "\n")
+      const text = [...paragraph[0].matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>|<w:tab\b[^>]*\/>|<w:br\b[^>]*\/>|<w:cr\b[^>]*\/>/gi)]
+        .map(token => token[1] !== undefined ? decodeEntities(token[1]) : /<w:tab\b/i.test(token[0]) ? "\t" : "\n")
+        .join("")
         .trim();
       if (text) paragraphs.push(text);
     }
