@@ -132,7 +132,7 @@ test("rejects remote requests and embedded browsing elements in generated code",
     { "app.js": "<script src='https://example.com/app.js'></script>" }
   ]) {
     const result = normalizeProjectFiles(JSON.stringify({ files: validFiles(unsafe) }));
-    assert.equal(result.error, "المشروع يحتوي تضمينًا أو اتصالًا خارجيًا غير مسموح.");
+    assert.equal(result.error, "المشروع يحتوي تضمينًا أو اتصالًا خارجيًا غير مسموح في المعاينة.");
   }
 });
 
