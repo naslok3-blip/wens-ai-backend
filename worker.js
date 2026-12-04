@@ -1569,7 +1569,7 @@ function normalizeProjectFiles(output) {
   const html=files["index.html"], values=Object.values(files);
   if(!html||!/<html(?:\s|>)/i.test(html)||!/<\/html>/i.test(html))return {error:"ملف index.html غير مكتمل."};
   if(values.some(x=>x.length>60000)||values.reduce((n,x)=>n+x.length,0)>180000)return {error:"حجم المشروع أكبر من الحد المسموح."};
-  if(values.some(x=>/<iframe\b|<object\b|<embed\b|https?:\/\//i.test(x)))return {error:"المشروع يحتوي تضمينًا أو اتصالًا خارجيًا غير مسموح في المعاينة."};
+  if(values.some(x=>/<iframe\b|<object\b|<embed\b|(?:https?:)?\/\//i.test(x)))return {error:"المشروع يحتوي تضمينًا أو اتصالًا خارجيًا غير مسموح في المعاينة."};
   const localAssets = [
     ...[...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*(["'])(.*?)\1[^>]*>/gi)].map(match=>match[2]),
     ...[...html.matchAll(/<link\b[^>]*\bhref\s*=\s*(["'])([^"']+\.css)\1[^>]*>/gi)].map(match=>match[2])
