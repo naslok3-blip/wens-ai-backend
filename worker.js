@@ -2744,7 +2744,7 @@ async function executeAgentTool(name, args, env, user) {
 }
 async function extractDocumentWithCloudflareMarkdown(env, file) {
   const extension=String(file?.name||"").split(".").pop().toLowerCase();
-  const supportedFallbackExtensions=new Set(["pdf","docx","xlsx","xls","xlsm","xlsb"]);
+  const supportedFallbackExtensions=new Set(["pdf","docx","xlsx","xls","xlsm","xlsb","pptx"]);
   if(!supportedFallbackExtensions.has(extension))throw new Error("خدمة التحويل لا تدعم امتداد هذا الملف.");
   if(!env.AI||typeof env.AI.toMarkdown!=="function")throw new Error("خدمة تحويل المستندات الذكية غير متاحة حاليًا.");
   const encoded=String(file?.data||"");
