@@ -1567,9 +1567,9 @@ function repairProjectJsonStringControls(source) {
       inString = false;
       continue;
     }
-    if (char === "\\\\") {
+    if (char === "\\") {
       const next = source[index + 1] || "";
-      if (next === '"' || next === "\\\\" || next === "/" || "bfnrt".includes(next)) {
+      if (next === '"' || next === "\\" || next === "/" || "bfnrt".includes(next)) {
         output += char + next;
         index += 1;
         continue;
@@ -1579,13 +1579,13 @@ function repairProjectJsonStringControls(source) {
         index += 5;
         continue;
       }
-      output += "\\\\";
+      output += "\\";
       continue;
     }
-    if (char === "\n") output += "\\\\n";
-    else if (char === "\r") output += "\\\\r";
-    else if (char === "\t") output += "\\\\t";
-    else if (char.charCodeAt(0) < 0x20) output += "\\\\u" + char.charCodeAt(0).toString(16).padStart(4, "0");
+    if (char === "\n") output += "\\n";
+    else if (char === "\r") output += "\\r";
+    else if (char === "\t") output += "\\t";
+    else if (char.charCodeAt(0) < 0x20) output += "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0");
     else output += char;
   }
   return output;
