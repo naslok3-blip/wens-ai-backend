@@ -1591,17 +1591,37 @@ function repairProjectJsonStringControls(source) {
   return output;
 }
 
+function parseDelimitedProjectFiles(output) {
+  const raw=String(output||"");
+  const marker=/<<<WENS_FILE:([a-zA-Z0-9_./-]+)>>>/g;
+  const matches=[...raw.matchAll(marker)];
+  if(!matches.length)return null;
+  const files={};
+  for(let index=0;index<matches.length;index+=1){
+    const current=matches[index], start=current.index+current[0].length;
+    const next=matches[index+1]?.index ?? raw.length;
+    let content=raw.slice(start,next);
+    if(index===matches.length-1)content=content.replace(/<<<WENS_END>>>\\s*$/,"");
+    content=content.replace(/^\\r?\\n/,"").replace(/\\r?\\n$/,"");
+    files[current[1]]=content;
+  }
+  return files;
+}
+
 function normalizeProjectFiles(output) {
   let raw=String(output||"").trim(), fence=String.fromCharCode(96).repeat(3);
   if(raw.startsWith(fence))raw=raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}\s*$/,"");
   const a=raw.indexOf("{"),b=raw.lastIndexOf("}");
   if(a<0||b<=a)return {error:"لم يرجع المولد ملفات مشروع بصيغة صحيحة."};
   const candidate=raw.slice(a,b+1);
-  let parsed;
-  try { parsed=JSON.parse(candidate); }
-  catch {
-    try { parsed=JSON.parse(repairProjectJsonStringControls(candidate)); }
-    catch (error) { return {error:"تعذر قراءة ملفات المشروع الناتجة.",parseIssue:String(error?.message||error).slice(0,180)}; }
+  const delimitedFiles=parseDelimitedProjectFiles(raw);
+  let parsed=delimitedFiles ? {files:delimitedFiles} : null;
+  if(!parsed){
+    try { parsed=JSON.parse(candidate); }
+    catch {
+      try { parsed=JSON.parse(repairProjectJsonStringControls(candidate)); }
+      catch (error) { return {error:"تعذر قراءة ملفات المشروع الناتجة.",parseIssue:String(error?.message||error).slice(0,180)}; }
+    }
   }
   const input=parsed?.files;if(!input||typeof input!=="object"||Array.isArray(input))return {error:"ملفات المشروع غير موجودة في الناتج."};
   const files={};
