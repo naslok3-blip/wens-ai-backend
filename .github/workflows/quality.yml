@@ -30,6 +30,10 @@ jobs:
           node --test tests/research-intent.test.mjs tests/arabic-language.test.mjs tests/document-utils.test.mjs tests/document-fallback.test.mjs tests/egypt-time.test.mjs tests/memory-policy.test.mjs tests/agent-tool-utils.test.mjs tests/ai-provider-fallback.test.mjs tests/openai-responses-utils.test.mjs tests/realtime-voice-utils.test.mjs tests/egypt-club-source-contract.test.mjs tests/project-bundle.test.mjs
       - name: Build production Worker with Wrangler
         run: npx --yes wrangler@4.158.0 deploy --dry-run
+      - name: Validate MAX CHASE game module and touch controls
+        run: |
+          node --check scripts/check-max-chase.mjs
+          node scripts/check-max-chase.mjs
       - name: Verify published assets are in sync
         run: |
           cmp index.html public/index.html
