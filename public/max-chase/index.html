@@ -175,9 +175,9 @@ async function loadOnlineData() {
  try {
   const [profile,remoteConfig] = await Promise.all([api("/api/max-chase/profile"),api("/api/max-chase/config")]);
   cloudProfile = true;
-  best = Math.max(best,Number(profile.profile?.best_score) || 0);
-  totalCoins = Math.max(totalCoins,Number(profile.profile?.coins) || 0);
-  unlocked = Math.max(unlocked,Math.min(20,Number(profile.profile?.unlocked_stage) || 1));
+  best = Math.max(0,Number(profile.profile?.best_score) || 0);
+  totalCoins = Math.max(0,Number(profile.profile?.coins) || 0);
+  unlocked = Math.min(20,Math.max(1,Number(profile.profile?.unlocked_stage) || 1));
   if (remoteConfig.config) config = {...config,...remoteConfig.config};
   $("best").textContent = best;
   $("coins").textContent = totalCoins;
@@ -414,7 +414,7 @@ function startGame(selectedStage=unlocked) {
  stage=Math.max(1,Math.min(20,selectedStage));
  if(stage>unlocked){showToast("المرحلة دي لسه مقفولة");return}
  score=0;coins=0;elapsed=0;levelDuration=Math.round(config.roundSeconds+(stage-1)*config.secondsPerStage);
- speed=config.baseSpeed+(stage-1)*config.speedPerStage;lane=1;jumping=0;sliding=0;spawnClock=.75;garageGate=null;currentRunId=null;runStage=stage;
+ speed=config.baseSpeed+(stage-1)*config.speedPerStage;lane=1;jumping=0;sliding=0;spawnClock=.75;currentRunId=null;runStage=stage;
  for(const item of obstacles)scene.remove(item.obj);
  for(const item of pickups)scene.remove(item);
  if(garageGate)scene.remove(garageGate);
