@@ -17,6 +17,7 @@
 .pill{background:linear-gradient(145deg,#172431dc,#10151edb);border:1px solid #ffffff35;border-radius:15px;padding:8px 12px;min-width:72px;text-align:center;backdrop-filter:blur(12px);box-shadow:0 8px 24px #07101c55;font-size:12px;color:#e8edf4}
 .pill b{display:block;color:var(--gold);font-size:17px}
 #stageName{position:absolute;top:88px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#152332e8,#111821e8);padding:9px 16px;border-radius:22px;border:1px solid #ffffff35;font-size:12px;white-space:nowrap;box-shadow:0 8px 24px #0004;backdrop-filter:blur(10px)}
+#levelProgress{position:absolute;top:132px;left:50%;transform:translateX(-50%);width:min(240px,58vw);height:6px;border-radius:8px;background:#101722aa;overflow:hidden;border:1px solid #ffffff35}#levelProgressFill{display:block;width:0;height:100%;background:linear-gradient(90deg,#ffd166,#ff8500);border-radius:8px;transition:width .15s}
 .overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:linear-gradient(#080b12a8,#080b12e8);backdrop-filter:blur(5px);z-index:5}
 .card{width:min(440px,100%);max-height:90dvh;overflow:auto;background:linear-gradient(150deg,#242b36,#151920);border:1px solid #ffffff20;border-radius:25px;padding:24px;text-align:center;box-shadow:0 25px 90px #0009}
 .logo{font-size:clamp(30px,9vw,48px);font-weight:1000;color:var(--orange);line-height:1.1;text-shadow:0 5px 22px #ff850044}
@@ -24,7 +25,11 @@
 .btn{border:0;border-radius:14px;padding:13px 18px;font-size:16px;font-weight:800;cursor:pointer;background:var(--orange);color:#171717;box-shadow:0 5px 0 #a94f00;width:100%;margin:5px 0}
 .btn.secondary{background:#343d4b;color:white;box-shadow:0 5px 0 #1c222b}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a94f00}
-.small{font-size:12px;color:#9da8b7;line-height:1.7}\n#gestureHint{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 16px;border:1px solid #ffffff35;border-radius:24px;background:#101722c9;color:#fff;font-size:13px;white-space:nowrap;backdrop-filter:blur(12px);box-shadow:0 8px 24px #0005;pointer-events:none;z-index:3;transition:opacity .4s}\n#gestureHint b{color:#ffd166}\n#game{touch-action:none;cursor:grab}\n#game:active{cursor:grabbing}
+.small{font-size:12px;color:#9da8b7;line-height:1.7}
+#gestureHint{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 16px;border:1px solid #ffffff35;border-radius:24px;background:#101722c9;color:#fff;font-size:13px;white-space:nowrap;backdrop-filter:blur(12px);box-shadow:0 8px 24px #0005;pointer-events:none;z-index:3;transition:opacity .4s}
+#gestureHint b{color:#ffd166}
+#game{touch-action:none;cursor:grab}
+#game:active{cursor:grabbing}
 .controls{display:none!important}
 .cluster{display:flex;gap:10px;pointer-events:auto}
 .control{width:64px;height:64px;border-radius:19px;border:1px solid #ffffff55;background:#101722c9;color:white;font-size:25px;font-weight:900;backdrop-filter:blur(8px);box-shadow:0 5px 18px #0006;touch-action:none}
@@ -33,7 +38,7 @@
 .hidden{display:none!important}
 @media(min-width:800px){.controls{max-width:760px;margin:auto}.control{width:72px;height:72px}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="game"></div>
@@ -41,11 +46,9 @@
  <div class="top"><div class="brand">MAX CHASE <span style="color:#fff;font-size:11px">هروب للماكس</span></div>
  <div class="stats"><div class="pill">النقاط<b id="score">0</b></div><div class="pill">العملات<b id="coins">0</b></div><div class="pill">أفضل نتيجة<b id="best">0</b></div></div></div>
  <div id="stageName">المرحلة 1 · الشارع الشعبي</div>
+ <div id="levelProgress"><span id="levelProgressFill"></span></div>
 </div>
-<div class="controls hidden" id="controls">
- <div class="cluster"><button class="control" id="left" aria-label="يسار">◀</button><button class="control" id="right" aria-label="يمين">▶</button></div>
- <div class="cluster"><button class="control action" id="jump">قفز ⤴</button><button class="control action" id="slide">انزلاق ⤵</button></div>
-</div>
+<div id="gestureHint" class="hidden">اسحب <b>يمين / شمال</b> لتغيير المسار · <b>أعلى</b> قفز · <b>أسفل</b> انزلاق</div>
 <div id="toast"></div>
 <div class="overlay" id="menu"><div class="card">
  <div class="logo">MAX<br>CHASE</div><h2>هروب للماكس</h2>
@@ -60,6 +63,7 @@
  </div></div>
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id);
 const stageNames=['الشارع الشعبي','سوق الخضار','منطقة الموقف','الشوارع الضيقة','الطريق السريع','منطقة الورش','شارع تجاري مزدحم','منطقة الكباري','الطريق الليلي','الهروب الكبير','شارع المحطة','وسط البلد','شارع المدارس','الكورنيش','المنطقة الصناعية','ميدان كبير','الطريق الدائري','حي المطاعم','شارع المطر','الجراج الأخير'];
 const saved=JSON.parse(localStorage.getItem('maxChaseSave')||'{}');
@@ -85,18 +89,20 @@ for(let x of [-.88,.88])for(let z of [-.65,.7]){const wheel=new THREE.Mesh(new T
 const lamp=new THREE.Mesh(new THREE.BoxGeometry(.3,.18,.08),white);lamp.position.set(0,.8,1.08);player.add(lamp);
 let lane=1,score=0,coins=0,speed=19,elapsed=0,playing=false,gameOver=false,jumping=0,sliding=0,spawnClock=0,stage=1,obstacles=[],pickups=[];
 const laneX=[-3.1,0,3.1];
+let levelDuration=48;
 function makeCar(color=0x3679aa){const g=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.7,.8,2.6),mat(color));base.position.y=.65;g.add(base);const top=new THREE.Mesh(new THREE.BoxGeometry(1.35,.65,1.25),glass);top.position.set(0,1.32,-.15);g.add(top);for(let x of [-.88,.88])for(let z of [-.8,.8]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.15,10),black);w.rotation.z=Math.PI/2;w.position.set(x,.38,z);g.add(w)}return g}
 function spawnObstacle(){const l=Math.floor(Math.random()*3),kind=Math.random();let obj;if(kind<.55)obj=makeCar([0x3478a8,0xb93c2e,0x777777,0xd0b02c][Math.floor(Math.random()*4)]);else if(kind<.78){obj=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.3,1.2),mat(0x8d562f));obj.position.y=.65}else{obj=new THREE.Mesh(new THREE.BoxGeometry(1.4,.65,1.5),mat(0xf2c14e));obj.position.y=.35}obj.position.x=laneX[l];obj.position.z=-66;scene.add(obj);obstacles.push({obj,l,kind,passed:false})}
 function spawnCoin(){const l=Math.floor(Math.random()*3);const c=new THREE.Mesh(new THREE.TorusGeometry(.42,.13,8,18),mat(0xffcf33,.35));c.position.set(laneX[l],1.35,-66);scene.add(c);pickups.push(c)}
 function showToast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=> $('toast').style.opacity=0,850)}
-function updateHud(){$('score').textContent=Math.floor(score);$('coins').textContent=totalCoins+coins;$('stageName').textContent='المرحلة '+stage+' · '+stageNames[stage-1]}
+function updateHud(){$('score').textContent=Math.floor(score);$('coins').textContent=totalCoins+coins;$('stageName').textContent='المرحلة '+stage+' · '+stageNames[stage-1];const fill=$('levelProgressFill');if(fill)fill.style.width=Math.min(100,elapsed/levelDuration*100)+'%'}
 function save(){localStorage.setItem('maxChaseSave',JSON.stringify({best,unlocked,coins:totalCoins}))}
-function startGame(s=unlocked){stage=Math.max(1,Math.min(20,s));score=0;coins=0;elapsed=0;speed=17+stage*.65;lane=1;jumping=0;sliding=0;spawnClock=0;gameOver=false;player.position.set(0,0,4);for(const o of obstacles)scene.remove(o.obj);for(const c of pickups)scene.remove(c);obstacles=[];pickups=[];playing=true;$('menu').classList.add('hidden');$('result').classList.add('hidden');$('gestureHint').classList.remove('hidden');$('gestureHint').style.opacity=1;setTimeout(()=>$('gestureHint').style.opacity=0,4200);updateHud()}
-function finish(hit){if(!playing)return;playing=false;gameOver=true;best=Math.max(best,Math.floor(score));totalCoins+=coins;if(score>700+stage*100)unlocked=Math.min(20,Math.max(unlocked,stage+1));save();$('best').textContent=best;$('coins').textContent=totalCoins;$('resultTitle').textContent=hit?'التوك توك خبط!':'جولة ممتازة!';$('resultText').textContent='جمعت '+coins+' عملة · سجلت '+Math.floor(score)+' نقطة · المرحلة '+stage; $('gestureHint').classList.add('hidden');$('result').classList.remove('hidden')}
+function startGame(s=unlocked){stage=Math.max(1,Math.min(20,s));score=0;coins=0;elapsed=0;levelDuration=48+stage*2;speed=17+stage*.65;lane=1;jumping=0;sliding=0;spawnClock=.8;gameOver=false;player.position.set(0,0,4);for(const o of obstacles)scene.remove(o.obj);for(const c of pickups)scene.remove(c);obstacles=[];pickups=[];playing=true;$('menu').classList.add('hidden');$('result').classList.add('hidden');$('gestureHint').classList.remove('hidden');$('gestureHint').style.opacity=1;setTimeout(()=>$('gestureHint').style.opacity=0,4200);updateHud()}
+function finish(hit){if(!playing)return;playing=false;gameOver=true;const cleanBonus=!hit?Math.round(100+stage*20):0;score+=cleanBonus;best=Math.max(best,Math.floor(score));totalCoins+=coins+(!hit?25+stage*2:0);if(!hit)unlocked=Math.min(20,Math.max(unlocked,stage+1));save();$('best').textContent=best;$('coins').textContent=totalCoins;$('continue').textContent='استكمال اللعب · المرحلة '+unlocked;$('resultTitle').textContent=hit?'التوك توك اتصدم!':'وصلت للجراج بنجاح!';$('resultText').textContent='جمعت '+coins+' عملة · مكافأة المرحلة '+(!hit?25+stage*2:0)+' عملة · '+Math.floor(score)+' نقطة · المرحلة '+stage; $('gestureHint').classList.add('hidden');$('result').classList.remove('hidden')}
 function move(d){if(!playing)return;lane=Math.max(0,Math.min(2,lane+d))}
 function jump(){if(playing&&jumping<=0)jumping=.75}
 function slide(){if(playing)sliding=.65}
-// تحكم بالسحب المباشر على مساحة اللعب بالكامل: يمين/شمال للمسارات، أعلى للقفز، أسفل للانزلاق.\nlet swipeStart=null;const gameSurface=renderer.domElement;gameSurface.addEventListener('pointerdown',e=>{if(!playing)return;swipeStart={x:e.clientX,y:e.clientY,id:e.pointerId};try{gameSurface.setPointerCapture(e.pointerId)}catch(_){}});gameSurface.addEventListener('pointerup',e=>{if(!swipeStart||swipeStart.id!==e.pointerId)return;const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;swipeStart=null;const ax=Math.abs(dx),ay=Math.abs(dy);if(Math.max(ax,ay)<28)return;if(ax>ay){if(dx>0)move(1);else move(-1)}else{if(dy<0)jump();else slide()}});gameSurface.addEventListener('pointercancel',()=>{swipeStart=null});
+// تحكم بالسحب المباشر على مساحة اللعب بالكامل: يمين/شمال للمسارات، أعلى للقفز، أسفل للانزلاق.
+let swipeStart=null;const gameSurface=renderer.domElement;gameSurface.style.touchAction='none';gameSurface.addEventListener('pointerdown',e=>{if(!playing)return;swipeStart={x:e.clientX,y:e.clientY,id:e.pointerId,time:performance.now()};try{gameSurface.setPointerCapture(e.pointerId)}catch(_){}});gameSurface.addEventListener('pointerup',e=>{if(!swipeStart||swipeStart.id!==e.pointerId)return;const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;swipeStart=null;const ax=Math.abs(dx),ay=Math.abs(dy);if(Math.max(ax,ay)<26)return;if(ax>ay){if(dx>0)move(1);else move(-1)}else{if(dy<0)jump();else slide()}});gameSurface.addEventListener('pointercancel',()=>{swipeStart=null});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if(e.key===' '||e.key==='ArrowUp')jump();if(e.key==='ArrowDown'||e.key==='s')slide()});
 $('start').onclick=()=>startGame(1);$('continue').onclick=()=>startGame(unlocked);$('again').onclick=()=>startGame(stage);$('home').onclick=()=>{$('result').classList.add('hidden');$('menu').classList.remove('hidden')};
 let last=performance.now();
@@ -107,7 +113,7 @@ for(const o of obstacles){o.obj.position.z+=speed*dt;if(!o.passed&&o.obj.positio
 obstacles=obstacles.filter(o=>{if(o.obj.position.z>13){scene.remove(o.obj);return false}return true});
 for(const c of pickups){c.position.z+=speed*dt;c.rotation.y+=dt*4;if(Math.abs(c.position.z-player.position.z)<1.25&&Math.abs(c.position.x-player.position.x)<1.1){coins++;score+=75;scene.remove(c);c.position.z=30;showToast('+75 نقطة')} }
 pickups=pickups.filter(c=>{if(c.position.z>13){scene.remove(c);return false}return c.position.z<29});
-if(score>stage*1200&&stage<20){stage++;speed+=2;showToast('وصلت للمرحلة '+stage)}updateHud();
+if(elapsed>=levelDuration){finish(false)}updateHud();
 }
 for(const d of dashes){d.position.z+=playing?speed*dt:0;if(d.position.z>9)d.position.z-=104}
 for(const b of buildings){b.position.z+=playing?speed*dt*.55:0;if(b.position.z>14)b.position.z-=110}
