@@ -10,13 +10,13 @@
 :root{color-scheme:dark;--orange:#ff8a00;--gold:#ffd166;--ink:#101318;--panel:#1b2029}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111318;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
 #game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-.hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom)}
+.hud{position:fixed;inset:0;pointer-events:none;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);z-index:2}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-top:12px}
 .brand{font-weight:1000;letter-spacing:.5px;color:var(--orange);font-size:clamp(17px,4vw,24px);text-shadow:0 2px 8px #000}
 .stats{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
-.pill{background:#111c;border:1px solid #ffffff25;border-radius:14px;padding:7px 11px;min-width:70px;text-align:center;backdrop-filter:blur(8px);font-size:12px;color:#ddd}
+.pill{background:linear-gradient(145deg,#172431dc,#10151edb);border:1px solid #ffffff35;border-radius:15px;padding:8px 12px;min-width:72px;text-align:center;backdrop-filter:blur(12px);box-shadow:0 8px 24px #07101c55;font-size:12px;color:#e8edf4}
 .pill b{display:block;color:var(--gold);font-size:17px}
-#stageName{position:absolute;top:82px;left:50%;transform:translateX(-50%);background:#111b;padding:7px 14px;border-radius:20px;border:1px solid #ffffff22;font-size:12px;white-space:nowrap}
+#stageName{position:absolute;top:88px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#152332e8,#111821e8);padding:9px 16px;border-radius:22px;border:1px solid #ffffff35;font-size:12px;white-space:nowrap;box-shadow:0 8px 24px #0004;backdrop-filter:blur(10px)}
 .overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:linear-gradient(#080b12a8,#080b12e8);backdrop-filter:blur(5px);z-index:5}
 .card{width:min(440px,100%);max-height:90dvh;overflow:auto;background:linear-gradient(150deg,#242b36,#151920);border:1px solid #ffffff20;border-radius:25px;padding:24px;text-align:center;box-shadow:0 25px 90px #0009}
 .logo{font-size:clamp(30px,9vw,48px);font-weight:1000;color:var(--orange);line-height:1.1;text-shadow:0 5px 22px #ff850044}
@@ -24,8 +24,8 @@
 .btn{border:0;border-radius:14px;padding:13px 18px;font-size:16px;font-weight:800;cursor:pointer;background:var(--orange);color:#171717;box-shadow:0 5px 0 #a94f00;width:100%;margin:5px 0}
 .btn.secondary{background:#343d4b;color:white;box-shadow:0 5px 0 #1c222b}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a94f00}
-.small{font-size:12px;color:#9da8b7;line-height:1.7}
-.controls{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+.small{font-size:12px;color:#9da8b7;line-height:1.7}\n#gestureHint{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:10px 16px;border:1px solid #ffffff35;border-radius:24px;background:#101722c9;color:#fff;font-size:13px;white-space:nowrap;backdrop-filter:blur(12px);box-shadow:0 8px 24px #0005;pointer-events:none;z-index:3;transition:opacity .4s}\n#gestureHint b{color:#ffd166}\n#game{touch-action:none;cursor:grab}\n#game:active{cursor:grabbing}
+.controls{display:none!important}
 .cluster{display:flex;gap:10px;pointer-events:auto}
 .control{width:64px;height:64px;border-radius:19px;border:1px solid #ffffff55;background:#101722c9;color:white;font-size:25px;font-weight:900;backdrop-filter:blur(8px);box-shadow:0 5px 18px #0006;touch-action:none}
 .control.action{width:72px;height:58px;font-size:14px;color:var(--gold)}
@@ -49,7 +49,7 @@
 <div id="toast"></div>
 <div class="overlay" id="menu"><div class="card">
  <div class="logo">MAX<br>CHASE</div><h2>هروب للماكس</h2>
- <p class="subtitle">اركب التوك توك، اجمع العملات، واهرب من الزحمة لحد ما توصل للجراج!</p>
+ <p class="subtitle">اركب التوك توك، اجمع العملات، واهرب من الزحمة لحد ما توصل للجراج!</p><p class="small">التحكم بالسحب على الشاشة: يمين وشمال لتغيير المسار، لأعلى للقفز، ولأسفل للانزلاق.</p>
  <button class="btn" id="start">ابدأ الهروب</button>
  <button class="btn secondary" id="continue">استكمال اللعب</button>
  <p class="small">لعبة تجريبية مستقلة. العملات والنقاط افتراضية ولا تمثل جوائز أو رصيدًا حقيقيًا.</p>
@@ -67,7 +67,7 @@ let best=Number(saved.best)||0, unlocked=Number(saved.unlocked)||1, totalCoins=N
 $('best').textContent=best;$('coins').textContent=totalCoins;$('continue').textContent='استكمال اللعب · المرحلة '+unlocked;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c8e6);scene.fog=new THREE.Fog(0x91c8e6,34,105);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,180);camera.position.set(0,6.8,12);camera.lookAt(0,1,-8);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('game').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x59616b,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-5,12,7);scene.add(sun);
 const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const roadMat=mat(0x34383e),sideMat=mat(0xb7a68b),white=mat(0xf4e7c5),orange=mat(0xff8500),black=mat(0x17191c),metal=mat(0x9ba5ad),glass= new THREE.MeshStandardMaterial({color:0x9ed8ec,metalness:.2,roughness:.2});
@@ -91,12 +91,12 @@ function spawnCoin(){const l=Math.floor(Math.random()*3);const c=new THREE.Mesh(
 function showToast(t){$('toast').textContent=t;$('toast').style.opacity=1;setTimeout(()=> $('toast').style.opacity=0,850)}
 function updateHud(){$('score').textContent=Math.floor(score);$('coins').textContent=totalCoins+coins;$('stageName').textContent='المرحلة '+stage+' · '+stageNames[stage-1]}
 function save(){localStorage.setItem('maxChaseSave',JSON.stringify({best,unlocked,coins:totalCoins}))}
-function startGame(s=unlocked){stage=Math.max(1,Math.min(20,s));score=0;coins=0;elapsed=0;speed=17+stage*.65;lane=1;jumping=0;sliding=0;spawnClock=0;gameOver=false;player.position.set(0,0,4);for(const o of obstacles)scene.remove(o.obj);for(const c of pickups)scene.remove(c);obstacles=[];pickups=[];playing=true;$('menu').classList.add('hidden');$('result').classList.add('hidden');$('controls').classList.remove('hidden');updateHud()}
-function finish(hit){if(!playing)return;playing=false;gameOver=true;best=Math.max(best,Math.floor(score));totalCoins+=coins;if(score>700+stage*100)unlocked=Math.min(20,Math.max(unlocked,stage+1));save();$('best').textContent=best;$('coins').textContent=totalCoins;$('resultTitle').textContent=hit?'التوك توك خبط!':'جولة ممتازة!';$('resultText').textContent='جمعت '+coins+' عملة · سجلت '+Math.floor(score)+' نقطة · المرحلة '+stage; $('controls').classList.add('hidden');$('result').classList.remove('hidden')}
+function startGame(s=unlocked){stage=Math.max(1,Math.min(20,s));score=0;coins=0;elapsed=0;speed=17+stage*.65;lane=1;jumping=0;sliding=0;spawnClock=0;gameOver=false;player.position.set(0,0,4);for(const o of obstacles)scene.remove(o.obj);for(const c of pickups)scene.remove(c);obstacles=[];pickups=[];playing=true;$('menu').classList.add('hidden');$('result').classList.add('hidden');$('gestureHint').classList.remove('hidden');$('gestureHint').style.opacity=1;setTimeout(()=>$('gestureHint').style.opacity=0,4200);updateHud()}
+function finish(hit){if(!playing)return;playing=false;gameOver=true;best=Math.max(best,Math.floor(score));totalCoins+=coins;if(score>700+stage*100)unlocked=Math.min(20,Math.max(unlocked,stage+1));save();$('best').textContent=best;$('coins').textContent=totalCoins;$('resultTitle').textContent=hit?'التوك توك خبط!':'جولة ممتازة!';$('resultText').textContent='جمعت '+coins+' عملة · سجلت '+Math.floor(score)+' نقطة · المرحلة '+stage; $('gestureHint').classList.add('hidden');$('result').classList.remove('hidden')}
 function move(d){if(!playing)return;lane=Math.max(0,Math.min(2,lane+d))}
 function jump(){if(playing&&jumping<=0)jumping=.75}
 function slide(){if(playing)sliding=.65}
-$('left').addEventListener('pointerdown',e=>{e.preventDefault();move(-1)});$('right').addEventListener('pointerdown',e=>{e.preventDefault();move(1)});$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});$('slide').addEventListener('pointerdown',e=>{e.preventDefault();slide()});
+// تحكم بالسحب المباشر على مساحة اللعب بالكامل: يمين/شمال للمسارات، أعلى للقفز، أسفل للانزلاق.\nlet swipeStart=null;const gameSurface=renderer.domElement;gameSurface.addEventListener('pointerdown',e=>{if(!playing)return;swipeStart={x:e.clientX,y:e.clientY,id:e.pointerId};try{gameSurface.setPointerCapture(e.pointerId)}catch(_){}});gameSurface.addEventListener('pointerup',e=>{if(!swipeStart||swipeStart.id!==e.pointerId)return;const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;swipeStart=null;const ax=Math.abs(dx),ay=Math.abs(dy);if(Math.max(ax,ay)<28)return;if(ax>ay){if(dx>0)move(1);else move(-1)}else{if(dy<0)jump();else slide()}});gameSurface.addEventListener('pointercancel',()=>{swipeStart=null});
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if(e.key===' '||e.key==='ArrowUp')jump();if(e.key==='ArrowDown'||e.key==='s')slide()});
 $('start').onclick=()=>startGame(1);$('continue').onclick=()=>startGame(unlocked);$('again').onclick=()=>startGame(stage);$('home').onclick=()=>{$('result').classList.add('hidden');$('menu').classList.remove('hidden')};
 let last=performance.now();
