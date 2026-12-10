@@ -592,7 +592,7 @@ function animate(now) {
   police.position.z=9.4-Math.sin(elapsed*.8)*.2;
   sirenRed.material.emissive.setHex(Math.sin(now*.012)>0?0x8a0000:0x080000);
   sirenBlue.material.emissive.setHex(Math.sin(now*.012)<0?0x001b8a:0x000008);
-  if(!garageGate&&elapsed>levelDuration-8){garageGate=makeGarageGate();garageGate.position.set(0,0,-72);scene.add(garageGate);showToast("الجراج قرب!")}
+  if(!garageGate&&elapsed>levelDuration-4){garageGate=makeGarageGate();garageGate.position.set(0,0,-72);scene.add(garageGate);showToast("الجراج قرب!")}
   if(garageGate){garageGate.position.z+=speed*dt;if(garageGate.position.z>player.position.z){finish(false)}}
   if(elapsed>=levelDuration&&!garageGate)finish(false);
   daily.date=cairoDateKey();updateHud();saveLocal();
