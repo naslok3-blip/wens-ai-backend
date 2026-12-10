@@ -87,6 +87,34 @@ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.32),black);roof.posit
 const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.25,.48,.04),glass);windshield.position.set(0,1.5,.37);player.add(windshield);
 for(let x of [-.88,.88])for(let z of [-.65,.7]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.18,12),black);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.42,z);player.add(wheel)}
 const lamp=new THREE.Mesh(new THREE.BoxGeometry(.3,.18,.08),white);lamp.position.set(0,.8,1.08);player.add(lamp);
+const fallbackVehicleParts=[...player.children];
+const vehicleLoader=new GLTFLoader();
+function fitVehicleModel(model){
+ const bounds=new THREE.Box3().setFromObject(model);
+ const size=bounds.getSize(new THREE.Vector3());
+ const scale=1.95/Math.max(size.y,.01);
+ model.scale.setScalar(scale);
+ const fitted=new THREE.Box3().setFromObject(model);
+ const center=fitted.getCenter(new THREE.Vector3());
+ model.position.x-=center.x;
+ model.position.z-=center.z;
+ model.position.y-=fitted.min.y;
+ model.rotation.y=Math.PI;
+ model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;if(node.material){const materials=Array.isArray(node.material)?node.material:[node.material];for(const material of materials){material.roughness=Math.min(1,Math.max(.28,material.roughness??.72));material.needsUpdate=true}}}});
+ for(const part of fallbackVehicleParts){player.remove(part);part.traverse?.(node=>{node.geometry?.dispose?.();const mats=Array.isArray(node.material)?node.material:[node.material];for(const material of mats)material?.dispose?.()})}
+ player.add(model);
+}
+function loadVehicleModel(urls,index=0){
+ if(index>=urls.length)return;
+ vehicleLoader.load(urls[index],gltf=>fitVehicleModel(gltf.scene),undefined,()=>{
+   if(index+1<urls.length)loadVehicleModel(urls,index+1);
+   else console.warn("MAX CHASE: external CC0 tuk-tuk model unavailable; procedural fallback kept.");
+ });
+}
+loadVehicleModel([
+ "https://grab3d.com/dl/tuk-tuk/tuk-tuk.glb",
+ "https://cdn.mint.gg/owned-artifacts/daa5c08153d1e6b570f7ed98817df3df5e7558d385badd008fdd63da63425c56"
+]);
 let lane=1,score=0,coins=0,speed=19,elapsed=0,playing=false,gameOver=false,jumping=0,sliding=0,spawnClock=0,stage=1,obstacles=[],pickups=[];
 const laneX=[-3.1,0,3.1];
 let levelDuration=48;
