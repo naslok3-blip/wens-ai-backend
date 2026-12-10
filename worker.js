@@ -4182,12 +4182,12 @@ async function maxChaseRoute(request, env, path) {
     if (!Number.isInteger(score) || score < 0 || score > Math.floor(elapsed * (95 + stage * 3) + 1500)) return json({ error: "النقاط المرسلة خارج النطاق المقبول." }, 422);
     if (!Number.isInteger(coins) || coins < 0 || coins > Math.floor(elapsed * 2 + 10)) return json({ error: "عدد العملات المرسل خارج النطاق المقبول." }, 422);
     const requestedCompletion = body.completed === true;
-    const requiredSeconds = 48 + stage * 2;
-    if (requestedCompletion && elapsed < requiredSeconds - 3) return json({ error: "زمن إنهاء المرحلة أقصر من الحد المطلوب." }, 422);
-    const completed = requestedCompletion ? 1 : 0;
     const configRow = await db.prepare("SELECT config_json FROM max_chase_config WHERE config_key='public'").first();
     let config = MAX_CHASE_DEFAULT_CONFIG;
     try { if (configRow?.config_json) config = normalizeMaxChaseConfig(JSON.parse(configRow.config_json)); } catch {}
+    const requiredSeconds = Number(config.roundSeconds) + Math.max(0, stage - 1) * Number(config.secondsPerStage);
+    if (requestedCompletion && elapsed < requiredSeconds - 3) return json({ error: "زمن إنهاء المرحلة أقصر من الحد المطلوب." }, 422);
+    const completed = requestedCompletion ? 1 : 0;
     const bonus = completed ? Number(config.coinReward) : 0;
     const earnedCoins = coins + bonus;
     await db.prepare("INSERT OR IGNORE INTO max_chase_player_stats (user_id,updated_at) VALUES (?,?)").bind(user.id, now).run();
