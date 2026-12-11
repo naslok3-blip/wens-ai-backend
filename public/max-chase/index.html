@@ -287,44 +287,45 @@ function addStreetLamp(side,z) {
 for(let z=5;z>-130;z-=24){addStreetLamp(-1,z);addStreetLamp(1,z-12);}
 
 const player = new THREE.Group();scene.add(player);player.position.set(0,0,3.2);
-function makeFallbackTukTuk() {
- const g=new THREE.Group();
- const shell=new THREE.Mesh(new THREE.BoxGeometry(1.55,.72,2.2),orangeMat);shell.position.y=.78;g.add(shell);
- const front=new THREE.Mesh(new THREE.BoxGeometry(1.36,.55,.54),orangeMat);front.position.set(0,1.18,-.78);g.add(front);
- const canopy=new THREE.Mesh(new THREE.BoxGeometry(1.78,.16,1.65),blackMat);canopy.position.set(0,1.95,-.1);g.add(canopy);
- for(const x of [-.73,.73]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.1,10),metalMat);post.position.set(x,1.45,-.1);g.add(post)}
- const backGlass=new THREE.Mesh(new THREE.BoxGeometry(1.15,.53,.05),glassMat);backGlass.position.set(0,1.45,.75);g.add(backGlass);
- const seat=new THREE.Mesh(new THREE.BoxGeometry(1.2,.32,.7),mat(0x562b20));seat.position.set(0,1.05,.35);g.add(seat);
- const trim=new THREE.Mesh(new THREE.BoxGeometry(1.58,.08,2.22),metalMat);trim.position.y=.58;g.add(trim);
- for(const x of [-.83,.83])for(const z of [-.72,.72]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.18,20),blackMat);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.39,z);g.add(wheel);
-  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.2,16),metalMat);hub.rotation.z=Math.PI/2;hub.position.set(x*1.04,.39,z);g.add(hub);
- }
- const rearLamp=new THREE.Mesh(new THREE.BoxGeometry(.35,.15,.08),mat(0xff2d24));rearLamp.position.set(0,.85,1.14);g.add(rearLamp);
- return g;
-}
-const fallbackVehicle=makeFallbackTukTuk();player.add(fallbackVehicle);
 const vehicleLoader=new GLTFLoader();
+let vehicleReady=false;
 function fitVehicleModel(model) {
  const box=new THREE.Box3().setFromObject(model);
  const size=box.getSize(new THREE.Vector3());
- const scale=1.95/Math.max(size.y,.01);
+ const longest=Math.max(size.x,size.y,size.z);
+ const scale=2.55/Math.max(longest,.01);
  model.scale.setScalar(scale);
  const fitted=new THREE.Box3().setFromObject(model);
  const center=fitted.getCenter(new THREE.Vector3());
- model.position.x-=center.x;model.position.z-=center.z;model.position.y-=fitted.min.y;
+ model.position.x-=center.x;
+ model.position.z-=center.z;
+ model.position.y-=fitted.min.y;
+ // GLB source is a complete textured CC0 auto-rickshaw; orient its nose toward the road.
  model.rotation.y=Math.PI;
- model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true}});
- player.remove(fallbackVehicle);player.add(model);
+ model.traverse(node=>{
+  if(node.isMesh){
+   node.castShadow=true;
+   node.receiveShadow=true;
+   if(node.material){
+    node.material.envMapIntensity=1.15;
+    node.material.needsUpdate=true;
+   }
+  }
+ });
+ player.add(model);
+ vehicleReady=true;
 }
-function tryVehicle(urls,index=0) {
- if(index>=urls.length)return;
- vehicleLoader.load(urls[index],gltf=>fitVehicleModel(gltf.scene),undefined,()=>tryVehicle(urls,index+1));
+function loadPlayerVehicle() {
+ const assetUrl="https://cdn.mint.gg/owned-artifacts/ac31c37e78c0bcc5af1b7a5f1066529ac9cc0fe09e390e2da34b03773446df6f";
+ vehicleLoader.load(assetUrl,gltf=>{
+  fitVehicleModel(gltf.scene);
+  showToast("تم تحميل التوك توك ثلاثي الأبعاد");
+ },undefined,error=>{
+  console.error("MAX CHASE vehicle asset failed to load",error);
+  showToast("تعذر تحميل موديل التوك توك. تحقق من الاتصال بالإنترنت.");
+ });
 }
-tryVehicle([
- "https://grab3d.com/dl/tuk-tuk/tuk-tuk.glb",
- "https://cdn.mint.gg/owned-artifacts/daa5c08153d1e6b570f7ed98817df3df5e7558d385badd008fdd63da63425c56"
-]);
+loadPlayerVehicle();
 
 const laneX=[-3.25,0,3.25];
 let lane=1,score=0,coins=0,speed=18,elapsed=0,playing=false,paused=false,jumping=0,sliding=0,spawnClock=0,stage=1,levelDuration=50;
